@@ -40,6 +40,18 @@ python -m pip install --help
 pip install --force-reinstall pip==26.3.1
 ```
 
+## 构建成功后的安装提示
+
+`pip wheel` 或 `pip install` 触发本地构建、wheel 构建成功时，终端会直接打印可粘贴的安装命令（沿用作者早期在源码里加的自定义日志）：
+
+```text
+已为 six 构建轮子：文件名：six-1.17.0-py2.py3-none-any.whl 大小：11132 sha256：...，安装方式：
+#bash
+pip install --force-reinstall /path/to/six-1.17.0-py2.py3-none-any.whl
+```
+
+`pip wheel -w 目录` 场景下，wheel 复制到目标目录后还会补一条带绝对路径的安装命令。
+
 ## 目录说明
 
 - `src/pip/`：汉化后的 pip 源码树

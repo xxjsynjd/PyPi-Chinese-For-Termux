@@ -173,12 +173,19 @@ def _build_one_inside_env(
                 # atomic rename, which is necessary to avoid concurrency issues
                 # when populating the cache.
                 os.replace(wheel_path, dest_path)
+                final_path = os.path.abspath(dest_path)
                 logger.info(
-                    "已为 %s 创建 wheel：filename=%s size=%d sha256=%s",
+                    "已为 %s 构建轮子：文件名：%s 大小：%d sha256：%s，安装方式：\n"
+                    "#bash\n"
+                    "pip install --force-reinstall %s\n"
+                    "\n"
+                    "或者：#bash\n"
+                    'find -name "*.whl" -exec pip install --force-reinstall {} \\;',
                     req.name,
                     wheel_name,
                     length,
                     wheel_hash.hexdigest(),
+                    final_path,
                 )
                 logger.info("已存放在目录：%s", output_dir)
                 return dest_path

@@ -147,6 +147,12 @@ class WheelCommand(RequirementCommand):
             # copy from cache to target directory
             try:
                 shutil.copy(req.local_file_path, options.wheel_dir)
+                saved_path = os.path.abspath(
+                    os.path.join(options.wheel_dir, os.path.basename(req.local_file_path))
+                )
+                logger.info(
+                    "安装方式：\n#bash\npip install --force-reinstall %s", saved_path
+                )
             except OSError as e:
                 logger.warning(
                     "把构建好的 wheel %s 复制到 %s 失败：%s",
