@@ -78,7 +78,7 @@ class LockCommand(RequirementCommand):
 
     @with_cleanup
     def run(self, options: Values, args: list[str]) -> int:
-        logger.verbose("Using %s", get_pip_version())
+        logger.verbose("使用 %s", get_pip_version())
 
         logger.warning(
             "pip lock 目前是实验性命令。它可能在未来的版本中被移除或修改，且不事先通知。"

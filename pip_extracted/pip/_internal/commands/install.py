@@ -525,7 +525,7 @@ class InstallCommand(RequirementCommand):
         cmdoptions.check_dist_restriction(options, check_target=True)
         cmdoptions.check_release_control_exclusive(options)
 
-        logger.verbose("Using %s", get_pip_version())
+        logger.verbose("使用 %s", get_pip_version())
         options.use_user_site = decide_user_install(
             options.use_user_site,
             prefix_path=options.prefix_path,

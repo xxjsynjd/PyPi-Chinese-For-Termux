@@ -504,7 +504,7 @@ class PoolManager(RequestMethods):
         kw["retries"] = retries
         kw["redirect"] = redirect
 
-        log.info("Redirecting %s -> %s", url, redirect_location)
+        log.info("正在重定向 %s -> %s", url, redirect_location)
 
         response.drain_conn()
         return self.urlopen(method, redirect_location, **kw)

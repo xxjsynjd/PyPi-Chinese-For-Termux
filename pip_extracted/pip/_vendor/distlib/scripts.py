@@ -129,7 +129,7 @@ class ScriptMaker(object):
             with open(executable, 'rb') as fp:
                 return fp.read(2) == b'#!'
         except (OSError, IOError):
-            logger.warning('Failed to open %s', executable)
+            logger.warning("打开 %s 失败", executable)
             return False
 
     if sys.platform.startswith('java'):  # pragma: no cover
@@ -297,15 +297,13 @@ class ScriptMaker(object):
                         # (e.g. no write permission) is the real one.
                         raise
                     # Failed writing an executable - it might be in use.
-                    logger.warning('Failed to write executable - trying to '
-                                   'use .deleteme logic')
+                    logger.warning("写入可执行文件失败，尝试改用 .deleteme 方式")
                     dfname = '%s.deleteme' % outname
                     if os.path.exists(dfname):
                         os.remove(dfname)  # Not allowed to fail here
                     os.rename(outname, dfname)  # nor here
                     self._fileop.write_binary_file(outname, script_bytes)
-                    logger.debug('Able to replace executable using '
-                                 '.deleteme logic')
+                    logger.debug("已通过 .deleteme 方式替换可执行文件")
                     try:
                         os.remove(dfname)
                     except Exception:
@@ -314,7 +312,7 @@ class ScriptMaker(object):
                 if self._is_nt and not outname.endswith('.' + ext):  # pragma: no cover
                     outname = '%s.%s' % (outname, ext)
                 if os.path.exists(outname) and not self.clobber:
-                    logger.warning('Skipping existing file %s', outname)
+                    logger.warning("跳过已存在的文件 %s", outname)
                     continue
                 self._fileop.write_binary_file(outname, script_bytes)
                 if self.set_mode:
@@ -354,7 +352,7 @@ class ScriptMaker(object):
         script = os.path.join(self.source_dir, convert_path(script))
         outname = os.path.join(self.target_dir, os.path.basename(script))
         if not self.force and not self._fileop.newer(script, outname):
-            logger.debug('not copying %s (up-to-date)', script)
+            logger.debug("未复制 %s（已是最新）", script)
             return
 
         # Always open the file, but ignore failures in dry-run mode --
@@ -369,7 +367,7 @@ class ScriptMaker(object):
         else:
             first_line = f.readline()
             if not first_line:  # pragma: no cover
-                logger.warning('%s is an empty file (skipping)', script)
+                logger.warning("%s 是空文件（跳过）", script)
                 return
 
             match = FIRST_LINE_RE.match(first_line.replace(b'\r\n', b'\n'))
@@ -385,7 +383,7 @@ class ScriptMaker(object):
                 self._fileop.set_executable_mode([outname])
             filenames.append(outname)
         else:
-            logger.info('copying and adjusting %s -> %s', script, self.target_dir)
+            logger.info("正在复制并调整 %s -> %s", script, self.target_dir)
             if not self._fileop.dry_run:
                 encoding, lines = detect_encoding(f.readline)
                 f.seek(0)

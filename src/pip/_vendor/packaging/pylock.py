@@ -723,7 +723,7 @@ class Pylock:
             )
         if pylock.lock_version > Version("1.0"):
             _logger.warning(
-                "pylock minor version %s is not supported", pylock.lock_version
+                "不支持 pylock 的次版本 %s", pylock.lock_version
             )
         return pylock
 

@@ -641,7 +641,7 @@ class HTTPConnection(_HTTPConnection):
             assert_header_parsing(httplib_response.msg)
         except (HeaderParsingError, TypeError) as hpe:
             log.warning(
-                "Failed to parse headers (url=%s): %s",
+                "解析响应头失败（url=%s）：%s",
                 _url_from_connection(self, resp_options.request_url),
                 hpe,
                 exc_info=True,
@@ -1144,7 +1144,7 @@ def _match_hostname(
         match_hostname(cert, asserted_hostname, hostname_checks_common_name)
     except CertificateError as e:
         log.warning(
-            "Certificate did not match expected hostname: %s. Certificate: %s",
+            "证书与预期主机名不匹配：%s。证书：%s",
             asserted_hostname,
             cert,
         )

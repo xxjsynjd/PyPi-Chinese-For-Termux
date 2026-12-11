@@ -87,7 +87,7 @@ def add_stderr_logger(
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
     logger.addHandler(handler)
     logger.setLevel(level)
-    logger.debug("Added a stderr logging handler to logger: %s", __name__)
+    logger.debug("已为记录器添加 stderr 日志处理器：%s", __name__)
     return handler
 
 

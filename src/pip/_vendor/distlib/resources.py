@@ -255,9 +255,9 @@ class ZipResourceFinder(ResourceFinder):
             except IndexError:
                 result = False
         if not result:
-            logger.debug('_find failed: %r %r', path, self.loader.prefix)
+            logger.debug("_find 失败：%r %r", path, self.loader.prefix)
         else:
-            logger.debug('_find worked: %r %r', path, self.loader.prefix)
+            logger.debug("_find 成功：%r %r", path, self.loader.prefix)
         return result
 
     def get_cache_info(self, resource):

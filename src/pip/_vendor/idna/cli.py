@@ -115,7 +115,7 @@ def main(argv: list[str] | None = None) -> int:
     elif not sys.stdin.isatty():
         domains = _iter_stdin(sys.stdin)
     else:
-        parser.error("a domain argument is required when stdin is a terminal")
+        parser.error("当标准输入是终端时必须提供域名参数")
 
     iterator = iter(domains)
     first = next(iterator, None)

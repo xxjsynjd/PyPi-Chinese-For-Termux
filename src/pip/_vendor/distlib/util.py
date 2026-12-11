@@ -522,7 +522,7 @@ class FileOperator(object):
         """Copy a file respecting dry-run and force flags.
         """
         self.ensure_dir(os.path.dirname(outfile))
-        logger.info('Copying %s to %s', infile, outfile)
+        logger.info("正在把 %s 复制到 %s", infile, outfile)
         if not self.dry_run:
             msg = None
             if check:
@@ -538,7 +538,7 @@ class FileOperator(object):
     def copy_stream(self, instream, outfile, encoding=None):
         assert not os.path.isdir(outfile)
         self.ensure_dir(os.path.dirname(outfile))
-        logger.info('Copying stream %s to %s', instream, outfile)
+        logger.info("正在把数据流 %s 复制到 %s", instream, outfile)
         if not self.dry_run:
             if encoding is None:
                 outstream = open(outfile, 'wb')
@@ -568,10 +568,10 @@ class FileOperator(object):
             # all the files specified.
             for f in files:
                 if self.dry_run:
-                    logger.info("changing mode of %s", f)
+                    logger.info("正在修改 %s 的权限模式", f)
                 else:
                     mode = (os.stat(f).st_mode | bits) & mask
-                    logger.info("changing mode of %s to %o", f, mode)
+                    logger.info("正在把 %s 的权限模式改为 %o", f, mode)
                     os.chmod(f, mode)
 
     set_executable_mode = lambda s, f: s.set_mode(0o555, 0o7777, f)
@@ -594,7 +594,7 @@ class FileOperator(object):
         else:
             optimization = '1'
         dpath = cache_from_source(path, optimization=optimization)
-        logger.info('Byte-compiling %s to %s', path, dpath)
+        logger.info("正在把 %s 编译为字节码 %s", path, dpath)
         if not self.dry_run:
             if force or self.newer(path, dpath):
                 if not prefix:
@@ -614,7 +614,7 @@ class FileOperator(object):
     def ensure_removed(self, path):
         if os.path.exists(path):
             if os.path.isdir(path) and not os.path.islink(path):
-                logger.debug('Removing directory tree at %s', path)
+                logger.debug("正在删除目录树 %s", path)
                 if not self.dry_run:
                     shutil.rmtree(path)
                 if self.record:
@@ -625,7 +625,7 @@ class FileOperator(object):
                     s = 'link'
                 else:
                     s = 'file'
-                logger.debug('Removing %s %s', s, path)
+                logger.debug("正在删除 %s %s", s, path)
                 if not self.dry_run:
                     os.remove(path)
                 if self.record:
@@ -805,17 +805,17 @@ def get_cache_base(suffix=None):
     if os.path.isdir(result):
         usable = os.access(result, os.W_OK)
         if not usable:
-            logger.warning('Directory exists but is not writable: %s', result)
+            logger.warning("目录存在但不可写：%s", result)
     else:
         try:
             os.makedirs(result)
             usable = True
         except OSError:
-            logger.warning('Unable to create %s', result, exc_info=True)
+            logger.warning("无法创建 %s", result, exc_info=True)
             usable = False
     if not usable:
         result = tempfile.mkdtemp()
-        logger.warning('Default location unusable, using %s', result)
+        logger.warning("默认位置不可用，改用 %s", result)
     return os.path.join(result, suffix)
 
 
@@ -963,14 +963,14 @@ def _get_external_data(url):
         headers = resp.info()
         ct = headers.get('Content-Type')
         if not ct.startswith('application/json'):
-            logger.debug('Unexpected response for JSON request: %s', ct)
+            logger.debug("JSON 请求得到意外响应：%s", ct)
         else:
             reader = codecs.getreader('utf-8')(resp)
             # data = reader.read().decode('utf-8')
             # result = json.loads(data)
             result = json.load(reader)
     except Exception as e:
-        logger.exception('Failed to get external data for %s: %s', url, e)
+        logger.exception("获取 %s 的外部数据失败：%s", url, e)
     return result
 
 
@@ -1008,7 +1008,7 @@ class Cache(object):
         if not os.path.isdir(base):  # pragma: no cover
             os.makedirs(base)
         if (os.stat(base).st_mode & 0o77) != 0:
-            logger.warning('Directory \'%s\' is not private', base)
+            logger.warning("目录 '%s' 的权限不是私有的", base)
         self.base = os.path.abspath(os.path.normpath(base))
 
     def prefix_to_dir(self, prefix, use_abspath=True):
@@ -1097,10 +1097,10 @@ class EventMixin(object):
             try:
                 value = subscriber(event, *args, **kwargs)
             except Exception:
-                logger.exception('Exception during event publication')
+                logger.exception("发布事件时发生异常")
                 value = None
             result.append(value)
-        logger.debug('publish %s: args = %s, kwargs = %s, result = %s', event, args, kwargs, result)
+        logger.debug("发布 %s：args = %s, kwargs = %s, result = %s", event, args, kwargs, result)
         return result
 
 
@@ -1552,7 +1552,7 @@ if ssl:
             if self.ca_certs and self.check_domain:
                 try:
                     match_hostname(self.sock.getpeercert(), self.host)
-                    logger.debug('Host verified: %s', self.host)
+                    logger.debug("主机已验证：%s", self.host)
                 except CertificateError:  # pragma: no cover
                     self.sock.shutdown(socket.SHUT_RDWR)
                     self.sock.close()

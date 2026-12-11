@@ -315,7 +315,7 @@ class Retry:
 
         redirect = bool(redirect) and None
         new_retries = cls(retries, redirect=redirect)
-        log.debug("Converted retries value: %r -> %r", retries, new_retries)
+        log.debug("已转换重试取值：%r -> %r", retries, new_retries)
         return new_retries
 
     def get_backoff_time(self) -> float:
@@ -554,7 +554,7 @@ class Retry:
             reason = error or ResponseError(cause)
             raise MaxRetryError(_pool, url, reason) from reason  # type: ignore[arg-type]
 
-        log.debug("Incremented Retry for (url='%s'): %r", url, new_retry)
+        log.debug("已为 (url='%s') 增加重试次数：%r", url, new_retry)
 
         return new_retry
 

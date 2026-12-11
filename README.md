@@ -2,7 +2,7 @@
 
 pip 26.3.1 简体中文版（Termux / 全平台通用）。仓库同时就是 pip 源码树：`src/pip/` 是汉化后的源码，根目录的 wheel 与 zip 是打包产物。
 
-翻译范围：面向用户的提示、报错、帮助文本、命令摘要与 docstring。`pip`、`PyPI`、`wheel`、`sdist`、`VCS`、`PEP xxx`、`setuptools`、`site-packages` 等专有名词、命令名、选项名、`%s` 占位符一律原样保留；`_vendor` 与 shell 补全脚本不译。
+翻译范围：面向用户的提示、报错、帮助文本、命令摘要与 docstring。`pip`、`PyPI`、`wheel`、`sdist`、`VCS`、`PEP xxx`、`setuptools`、`site-packages` 等专有名词、命令名、选项名、`%s` 占位符一律原样保留；`shell` 补全脚本不译；`_vendor` 内第三方库只汉化其日志文案（`pip -v` 时会打印出来的部分），代码与接口保持原样。
 
 ## 安装
 

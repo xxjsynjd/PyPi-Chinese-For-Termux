@@ -245,7 +245,7 @@ class HTTPConnectionPool(ConnectionPool, RequestMethods):
         """
         self.num_connections += 1
         log.debug(
-            "Starting new HTTP connection (%d): %s:%s",
+            "正在建立新的 HTTP 连接（%d）：%s:%s",
             self.num_connections,
             self.host,
             self.port or "80",
@@ -292,7 +292,7 @@ class HTTPConnectionPool(ConnectionPool, RequestMethods):
 
         # If this is a persistent connection, check if it got disconnected
         if conn and is_connection_dropped(conn):
-            log.debug("Resetting dropped connection: %s", self.host)
+            log.debug("重置已断开的连接：%s", self.host)
             conn.close()
 
         return conn or self._new_conn()
@@ -331,7 +331,7 @@ class HTTPConnectionPool(ConnectionPool, RequestMethods):
                     ) from None
 
                 log.warning(
-                    "Connection pool is full, discarding connection: %s. Connection pool size: %s",
+                    "连接池已满，正在丢弃连接：%s。连接池大小：%s",
                     self.host,
                     self.pool.qsize(),
                 )
@@ -872,7 +872,7 @@ class HTTPConnectionPool(ConnectionPool, RequestMethods):
         if not conn:
             # Try again
             log.warning(
-                "Retrying (%r) after connection broken by '%r': %s",
+                "连接因 '%r' 中断，正在重试（%r）：%s",
                 retries,
                 err,
                 url,
@@ -938,7 +938,7 @@ class HTTPConnectionPool(ConnectionPool, RequestMethods):
 
             response.drain_conn()
             retries.sleep_for_retry(response)
-            log.debug("Redirecting %s -> %s", url, redirect_location)
+            log.debug("正在重定向 %s -> %s", url, redirect_location)
             return self.urlopen(
                 method,
                 redirect_location,
@@ -970,7 +970,7 @@ class HTTPConnectionPool(ConnectionPool, RequestMethods):
 
             response.drain_conn()
             retries.sleep(response)
-            log.debug("Retry: %s", url)
+            log.debug("重试：%s", url)
             return self.urlopen(
                 method,
                 url,
@@ -1079,7 +1079,7 @@ class HTTPSConnectionPool(HTTPConnectionPool):
         """
         self.num_connections += 1
         log.debug(
-            "Starting new HTTPS connection (%d): %s:%s",
+            "正在建立新的 HTTPS 连接（%d）：%s:%s",
             self.num_connections,
             self.host,
             self.port or "443",

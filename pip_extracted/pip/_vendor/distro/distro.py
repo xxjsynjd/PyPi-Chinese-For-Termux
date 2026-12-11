@@ -1392,11 +1392,11 @@ def main() -> None:
     if args.json:
         logger.info(json.dumps(dist.info(), indent=4, sort_keys=True))
     else:
-        logger.info("Name: %s", dist.name(pretty=True))
+        logger.info("名称：%s", dist.name(pretty=True))
         distribution_version = dist.version(pretty=True)
-        logger.info("Version: %s", distribution_version)
+        logger.info("版本：%s", distribution_version)
         distribution_codename = dist.codename()
-        logger.info("Codename: %s", distribution_codename)
+        logger.info("代号：%s", distribution_codename)
 
 
 if __name__ == "__main__":

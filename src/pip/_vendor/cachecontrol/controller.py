@@ -117,7 +117,7 @@ class CacheController:
             try:
                 typ, required = known_directives[directive]
             except KeyError:
-                logger.debug("Ignoring unknown cache-control directive: %s", directive)
+                logger.debug("忽略未知的 cache-control 指令：%s", directive)
                 continue
 
             if not typ or not required:
@@ -128,12 +128,12 @@ class CacheController:
                 except IndexError:
                     if required:
                         logger.debug(
-                            "Missing value for cache-control " "directive: %s",
+                            "cache-control 指令缺少取值：%s",
                             directive,
                         )
                 except ValueError:
                     logger.debug(
-                        "Invalid value for cache-control directive " "%s, must be %s",
+                        "cache-control 指令 %s 的取值无效，必须为 %s",
                         directive,
                         typ.__name__,
                     )
@@ -153,7 +153,7 @@ class CacheController:
         assert cache_url is not None
         cache_data = self.cache.get(cache_url)
         if cache_data is None:
-            logger.debug("No cache entry available")
+            logger.debug("没有可用的缓存条目")
             return None
 
         if isinstance(self.cache, SeparateBodyBaseCache):
@@ -163,7 +163,7 @@ class CacheController:
 
         result = self.serializer.loads(request, cache_data, body_file)
         if result is None:
-            logger.warning("Cache entry deserialization failed, entry ignored")
+            logger.warning("缓存条目反序列化失败，已忽略该条目")
         return result
 
     def cached_request(self, request: PreparedRequest) -> HTTPResponse | Literal[False]:
@@ -173,16 +173,16 @@ class CacheController:
         """
         assert request.url is not None
         cache_url = self.cache_url(request.url)
-        logger.debug('Looking up "%s" in the cache', cache_url)
+        logger.debug("正在缓存中查找 \"%s\"", cache_url)
         cc = self.parse_cache_control(request.headers)
 
         # Bail out if the request insists on fresh data
         if "no-cache" in cc:
-            logger.debug('Request header has "no-cache", cache bypassed')
+            logger.debug("请求头带有 \"no-cache\"，已绕过缓存")
             return False
 
         if "max-age" in cc and cc["max-age"] == 0:
-            logger.debug('Request header has "max_age" as 0, cache bypassed')
+            logger.debug("请求头中的 \"max_age\" 为 0，已绕过缓存")
             return False
 
         # Check whether we can load the response from the cache:
@@ -212,9 +212,9 @@ class CacheController:
             if "etag" not in headers:
                 # Without date or etag, the cached response can never be used
                 # and should be deleted.
-                logger.debug("Purging cached response: no date or etag")
+                logger.debug("清除缓存的响应：既无日期也无 etag")
                 self.cache.delete(cache_url)
-            logger.debug("Ignoring cached response: no date")
+            logger.debug("忽略缓存的响应：缺少日期")
             return False
 
         now = time.time()
@@ -222,7 +222,7 @@ class CacheController:
         assert time_tuple is not None
         date = calendar.timegm(time_tuple[:6])
         current_age = max(0, now - date)
-        logger.debug("Current age based on date: %i", current_age)
+        logger.debug("依据日期计算的当前年龄：%i", current_age)
 
         # TODO: There is an assumption that the result will be a
         #       urllib3 response object. This may not be best since we
@@ -237,7 +237,7 @@ class CacheController:
         max_age = resp_cc.get("max-age")
         if max_age is not None:
             freshness_lifetime = max_age
-            logger.debug("Freshness lifetime from max-age: %i", freshness_lifetime)
+            logger.debug("由 max-age 得到的有效期：%i", freshness_lifetime)
 
         # If there isn't a max-age, check for an expires header
         elif "expires" in headers:
@@ -245,7 +245,7 @@ class CacheController:
             if expires is not None:
                 expire_time = calendar.timegm(expires[:6]) - date
                 freshness_lifetime = max(0, expire_time)
-                logger.debug("Freshness lifetime from expires: %i", freshness_lifetime)
+                logger.debug("由 expires 得到的有效期：%i", freshness_lifetime)
 
         # Determine if we are setting freshness limit in the
         # request. Note, this overrides what was in the response.
@@ -253,24 +253,24 @@ class CacheController:
         if max_age is not None:
             freshness_lifetime = max_age
             logger.debug(
-                "Freshness lifetime from request max-age: %i", freshness_lifetime
+                "由请求中的 max-age 得到的有效期：%i", freshness_lifetime
             )
 
         min_fresh = cc.get("min-fresh")
         if min_fresh is not None:
             # adjust our current age by our min fresh
             current_age += min_fresh
-            logger.debug("Adjusted current age from min-fresh: %i", current_age)
+            logger.debug("按 min-fresh 调整后的当前年龄：%i", current_age)
 
         # Return entry if it is fresh enough
         if freshness_lifetime > current_age:
-            logger.debug('The response is "fresh", returning cached response')
+            logger.debug("响应仍然“新鲜”，返回缓存的响应")
             logger.debug("%i > %i", freshness_lifetime, current_age)
             return resp
 
         # we're not fresh. If we don't have an Etag, clear it out
         if "etag" not in headers:
-            logger.debug('The cached response is "stale" with no etag, purging')
+            logger.debug("缓存的响应已“过期”且没有 etag，正在清除")
             self.cache.delete(cache_url)
 
         # return the original handler
@@ -348,7 +348,7 @@ class CacheController:
         cacheable_status_codes = status_codes or self.cacheable_status_codes
         if response.status not in cacheable_status_codes:
             logger.debug(
-                "Status code %s not in %s", response.status, cacheable_status_codes
+                "状态码 %s 不在 %s 中", response.status, cacheable_status_codes
             )
             return
 
@@ -380,18 +380,18 @@ class CacheController:
 
         assert request.url is not None
         cache_url = self.cache_url(request.url)
-        logger.debug('Updating cache with response from "%s"', cache_url)
+        logger.debug("正在用来自 \"%s\" 的响应更新缓存", cache_url)
 
         # Delete it from the cache if we happen to have it stored there
         no_store = False
         if "no-store" in cc:
             no_store = True
-            logger.debug('Response header has "no-store"')
+            logger.debug("响应头带有 \"no-store\"")
         if "no-store" in cc_req:
             no_store = True
-            logger.debug('Request header has "no-store"')
+            logger.debug("请求头带有 \"no-store\"")
         if no_store and self.cache.get(cache_url):
-            logger.debug('Purging existing cache entry to honor "no-store"')
+            logger.debug("为遵循 \"no-store\"，正在清除已有的缓存条目")
             self.cache.delete(cache_url)
         if no_store:
             return
@@ -402,7 +402,7 @@ class CacheController:
         # during cache lookup and is not allowed to ever be served,
         # so storing it can be avoided.
         if "*" in response_headers.get("vary", ""):
-            logger.debug('Response header has "Vary: *"')
+            logger.debug("响应头带有 \"Vary: *\"")
             return
 
         # If we've been given an etag, then keep the response
@@ -416,13 +416,13 @@ class CacheController:
             expires_time = max(expires_time, 14 * 86400)
 
             logger.debug(f"etag object cached for {expires_time} seconds")
-            logger.debug("Caching due to etag")
+            logger.debug("因 etag 而缓存")
             self._cache_set(cache_url, request, response, body, expires_time)
 
         # Add to the cache any permanent redirects. We do this before looking
         # that the Date headers.
         elif int(response.status) in PERMANENT_REDIRECT_STATUSES:
-            logger.debug("Caching permanent redirect")
+            logger.debug("缓存永久重定向")
             self._cache_set(cache_url, request, response, b"")
 
         # Add to the cache if the response headers demand it. If there
@@ -435,7 +435,7 @@ class CacheController:
             # cache when there is a max-age > 0
             max_age = cc.get("max-age")
             if max_age is not None and max_age > 0:
-                logger.debug("Caching b/c date exists and max-age > 0")
+                logger.debug("因存在日期且 max-age > 0 而缓存")
                 expires_time = max_age
                 self._cache_set(
                     cache_url,
