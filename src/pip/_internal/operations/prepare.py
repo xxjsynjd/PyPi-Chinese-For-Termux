@@ -813,7 +813,7 @@ class RequirementPreparer:
         if not os.path.exists(download_location):
             shutil.copy(req.local_file_path, download_location)
             download_path = display_path(download_location)
-            logger.info("Saved %s", download_path)
+            logger.info("已保存 %s", download_path)
 
     def prepare_editable_requirement(
         self,

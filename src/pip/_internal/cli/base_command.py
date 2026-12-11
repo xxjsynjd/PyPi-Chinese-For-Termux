@@ -109,12 +109,12 @@ class Command(CommandContextMixIn):
             return status
         except DiagnosticPipError as exc:
             logger.error("%s", exc, extra={"rich": True})
-            logger.debug("Exception information:", exc_info=True)
+            logger.debug("异常信息：", exc_info=True)
 
             return ERROR
         except PreviousBuildDirError as exc:
             logger.critical(str(exc))
-            logger.debug("Exception information:", exc_info=True)
+            logger.debug("异常信息：", exc_info=True)
 
             return PREVIOUS_BUILD_DIR_ERROR
         except (
@@ -123,12 +123,12 @@ class Command(CommandContextMixIn):
             NetworkConnectionError,
         ) as exc:
             logger.critical(str(exc))
-            logger.debug("Exception information:", exc_info=True)
+            logger.debug("异常信息：", exc_info=True)
 
             return ERROR
         except CommandError as exc:
             logger.critical("%s", exc)
-            logger.debug("Exception information:", exc_info=True)
+            logger.debug("异常信息：", exc_info=True)
 
             return ERROR
         except BrokenStdoutLoggingError:
@@ -156,11 +156,11 @@ class Command(CommandContextMixIn):
             return BROKEN_STDOUT
         except KeyboardInterrupt:
             logger.critical("操作已被用户取消")
-            logger.debug("Exception information:", exc_info=True)
+            logger.debug("异常信息：", exc_info=True)
 
             return ERROR
         except BaseException:
-            logger.critical("Exception:", exc_info=True)
+            logger.critical("异常：", exc_info=True)
 
             return UNKNOWN_ERROR
 

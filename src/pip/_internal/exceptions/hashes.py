@@ -100,13 +100,7 @@ class HashMissing(HashError):
 
     order = 2
     head = (
-        "Hashes are required in --require-hashes mode, but they are "
-        "missing from some requirements. Here is a list of those "
-        "requirements along with the hashes their downloaded archives "
-        "actually had. Add lines like these to your requirements files to "
-        "prevent tampering. (If you did not enable --require-hashes "
-        "manually, note that it turns on automatically when any package "
-        "has a hash.)"
+        "在 --require-hashes 模式下必须提供哈希值，但部分依赖要求缺少哈希。下面是这些依赖要求及其下载归档实际的哈希值。请把类似的行加入依赖要求文件，以防内容被篡改。（如果你并未手动开启 --require-hashes，请注意只要有任一包带有哈希，该模式就会自动开启。）"
     )
 
     def __init__(self, gotten_hash: str) -> None:

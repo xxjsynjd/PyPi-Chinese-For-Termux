@@ -774,13 +774,10 @@ def warn_if_run_as_root() -> None:
         return
 
     logger.warning(
-        "Running pip as the 'root' user can result in broken permissions and "
-        "conflicting behaviour with the system package manager, possibly "
-        "rendering your system unusable. "
-        "It is recommended to use a virtual environment instead: "
-        "https://pip.pypa.io/warnings/venv. "
-        "Use the --root-user-action option if you know what you are doing and "
-        "want to suppress this warning."
+        "以 'root' 用户运行 pip 可能导致权限错乱，并与系统包管理器发生冲突，"
+        "甚至可能使系统无法使用。"
+        "建议改用虚拟环境：https://pip.pypa.io/warnings/venv。"
+        "如果清楚自己在做什么并希望屏蔽此警告，请使用 --root-user-action 选项。"
     )
 
 

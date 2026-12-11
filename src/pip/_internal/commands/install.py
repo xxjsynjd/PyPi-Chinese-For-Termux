@@ -374,13 +374,7 @@ class InstallCommand(RequirementCommand):
             metavar="dir",
             default=None,
             help=(
-                "Installation prefix where lib, bin and other top-level "
-                "folders are placed. Note that the resulting installation may "
-                "contain scripts and other resources which reference the "
-                "Python interpreter of pip, and not that of ``--prefix``. "
-                "See also the ``--python`` option if the intention is to "
-                "install packages into another (possibly pip-free) "
-                "environment."
+                "安装前缀，lib、bin 等顶层目录会放在这里。注意生成的安装内容中，脚本等资源引用的可能是 pip 自身的 Python 解释器，而不是 ``--prefix`` 对应的解释器。若想把包装进另一个（可能没有 pip 的）环境，请参见 ``--python`` 选项。"
             ),
         )
 
@@ -402,13 +396,7 @@ class InstallCommand(RequirementCommand):
             default="only-if-needed",
             choices=["only-if-needed", "eager"],
             help=(
-                "Determines how dependency upgrading should be handled "
-                "[default: %default]. "
-                '"eager" - dependencies are upgraded regardless of '
-                "whether the currently installed version satisfies the "
-                "requirements of the upgraded package(s). "
-                '"only-if-needed" -  are upgraded only when they do not '
-                "satisfy the requirements of the upgraded package(s)."
+                "决定如何处理依赖升级 [默认：%default]。'eager'：无论当前已安装版本是否满足被升级包的要求，都会升级依赖。'only-if-needed'：仅当已安装版本不满足被升级包的要求时才升级。"
             ),
         )
 
@@ -491,13 +479,7 @@ class InstallCommand(RequirementCommand):
             metavar="file",
             default=None,
             help=(
-                "Generate a JSON file describing what pip did to install "
-                "the provided requirements. "
-                "Can be used in combination with --dry-run and --ignore-installed "
-                "to 'resolve' the requirements. "
-                "When - is used as file name it writes to stdout. "
-                "When writing to stdout, please combine with the --quiet option "
-                "to avoid mixing pip logging output with JSON output."
+                "生成一个 JSON 文件，描述 pip 为安装所给依赖要求做了哪些操作。可与 --dry-run、--ignore-installed 组合，用于“解析”依赖要求。文件名用 - 时写入标准输出。写入标准输出时请配合 --quiet 选项，避免 pip 的日志输出与 JSON 输出混在一起。"
             ),
         )
 

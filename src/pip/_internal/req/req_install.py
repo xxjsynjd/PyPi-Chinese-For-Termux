@@ -745,7 +745,7 @@ class InstallRequirement:
                     filename = os.path.join(dirpath, filename)
                     zip_output.write(filename, file_arcname)
 
-        logger.info("Saved %s", display_path(archive_path))
+        logger.info("已保存 %s", display_path(archive_path))
 
     def install(
         self,

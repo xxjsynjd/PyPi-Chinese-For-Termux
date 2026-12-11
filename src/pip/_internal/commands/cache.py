@@ -137,7 +137,7 @@ class CacheCommand(Command):
             wheel = os.path.basename(filename)
             size = filesystem.format_file_size(filename)
             results.append(f" - {wheel} ({size})")
-        logger.info("Cache contents:\n")
+        logger.info("缓存内容：\n")
         logger.info("\n".join(sorted(results)))
 
     def format_for_abspath(self, files: list[str]) -> None:

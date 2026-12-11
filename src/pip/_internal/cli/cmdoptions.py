@@ -463,13 +463,7 @@ def uploaded_prior_to() -> Option:
         callback=_handle_uploaded_prior_to,
         type="str",
         help=(
-            "Only consider packages uploaded prior to the given value. "
-            "Accepts an ISO 8601 datetime (e.g., '2023-01-01T00:00:00Z', "
-            "uses local timezone if none specified) "
-            "or duration in integer days with syntax `P<n>D` "
-            "(e.g., 'P3D' for packages uploaded at least 3 days ago). "
-            "Only effective when using indexes that provide "
-            "upload-time metadata."
+            "只考虑在给定时间之前上传的包。接受 ISO 8601 日期时间（如 '2023-01-01T00:00:00Z'，未指定时区时按本地时区），或整数天数形式的时长，语法为 `P<n>D`（如 'P3D' 表示至少 3 天前上传的包）。仅在使用提供上传时间元数据的索引时有效。"
         ),
     )
 
@@ -607,13 +601,7 @@ def no_binary() -> Option:
         callback=_handle_no_binary,
         type="str",
         default=format_control,
-        help="Do not download binary packages. Cached binary packages may still "
-        "be used. Can be supplied multiple times, and each time adds to "
-        "the existing value. Accepts either ':all:' to disable all binary "
-        "packages, ':none:' to empty the set (notice the colons), or one "
-        "or more package names with commas between them (no colons). "
-        "Note that some packages are tricky to compile and may fail to "
-        "install when this option is used on them.",
+        help="不下载二进制包。已缓存的二进制包仍可能被使用。可多次提供，每次都会追加到已有取值。接受 ':all:'（禁用全部二进制包）、':none:'（清空该集合，注意带冒号），或一个及以上用逗号分隔的包名（不带冒号）。注意某些包较难编译，本选项作用在这些包上时可能安装失败。",
     )
 
 
@@ -626,12 +614,7 @@ def only_binary() -> Option:
         callback=_handle_only_binary,
         type="str",
         default=format_control,
-        help="Do not use source packages. Can be supplied multiple times, and "
-        'each time adds to the existing value. Accepts either ":all:" to '
-        'disable all source packages, ":none:" to empty the set, or one '
-        "or more package names with commas between them. Packages "
-        "without binary distributions will fail to install when this "
-        "option is used on them.",
+        help="不使用源码包。可多次提供，每次都会追加到已有取值。接受 ':all:'（禁用全部源码包）、':none:'（清空该集合），或一个及以上用逗号分隔的包名。没有二进制分发包的包在本选项生效时会安装失败。",
     )
 
 
@@ -673,12 +656,7 @@ def all_releases() -> Option:
         callback=_handle_all_releases,
         type="str",
         default=release_control,
-        help="Allow all release types (including pre-releases) for a package. "
-        "Can be supplied multiple times, and each time adds to the existing "
-        'value. Accepts either ":all:" to allow pre-releases for all '
-        'packages, ":none:" to empty the set (notice the colons), or one or '
-        "more package names with commas between them (no colons). Cannot be "
-        "used with --pre.",
+        help="允许某个包的所有发布类型（包括预发布）。可多次提供，每次都会追加到已有取值。接受 ':all:'（对所有包允许预发布）、':none:'（清空该集合，注意带冒号），或一个及以上用逗号分隔的包名（不带冒号）。不能与 --pre 同时使用。",
     )
 
 
@@ -691,11 +669,7 @@ def only_final() -> Option:
         callback=_handle_only_final,
         type="str",
         default=release_control,
-        help="Only allow final releases (no pre-releases) for a package. Can be "
-        "supplied multiple times, and each time adds to the existing value. "
-        'Accepts either ":all:" to disable pre-releases for all packages, '
-        '":none:" to empty the set, or one or more package names with commas '
-        "between them. Cannot be used with --pre.",
+        help="只允许某个包的正式版本（不使用预发布）。可多次提供，每次都会追加到已有取值。接受 ':all:'（对所有包禁用预发布）、':none:'（清空该集合），或一个及以上用逗号分隔的包名。不能与 --pre 同时使用。",
     )
 
 
@@ -801,12 +775,7 @@ abis: Callable[..., Option] = partial(
     action="append",
     default=None,
     help=(
-        "Only use wheels compatible with Python abi <abi>, e.g. 'pypy_41'. "
-        "If not specified, then the current interpreter abi tag is used. "
-        "Use this option multiple times to specify multiple abis supported "
-        "by the target interpreter. Generally you will need to specify "
-        "--implementation, --platform, and --python-version when using this "
-        "option."
+        "只使用与 Python abi <abi> 兼容的 wheel，例如 'pypy_41'。未指定时使用当前解释器的 abi 标签。可多次使用以指定目标解释器支持的多个 abi。使用本选项时通常还需要同时指定 --implementation、--platform 和 --python-version。"
     ),
 )
 
@@ -940,11 +909,7 @@ only_deps: Callable[..., Option] = partial(
     action="store_true",
     default=False,
     help=(
-        "Take only the dependencies of the provided requirements into account, "
-        "not the requirements themselves. Cannot be used in combination with "
-        "--no-deps, --group, --requirement, or --requirements-from-script. "
-        "No user-supplied requirements will be handled, even if they were "
-        "dependencies of other user-supplied requirements."
+        "只考虑所给依赖要求的依赖，而不处理依赖要求本身。不能与 --no-deps、--group、--requirement 或 --requirements-from-script 同时使用。不会处理任何用户给出的依赖要求，即使它们同时是其他用户依赖要求的依赖。"
     ),
 )
 
