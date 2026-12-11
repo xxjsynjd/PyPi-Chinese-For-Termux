@@ -48,21 +48,17 @@ def global_tempdir_manager() -> Generator[None, None, None]:
 
 
 class TempDirectoryTypeRegistry:
-    """Manages temp directory behavior"""
+    "管理临时目录的行为"
 
     def __init__(self) -> None:
         self._should_delete: dict[str, bool] = {}
 
     def set_delete(self, kind: str, value: bool) -> None:
-        """Indicate whether a TempDirectory of the given kind should be
-        auto-deleted.
-        """
+        "指示给定类型的 TempDirectory 是否应\n        自动删除。\n        "
         self._should_delete[kind] = value
 
     def get_delete(self, kind: str) -> bool:
-        """Get configured auto-delete flag for a given TempDirectory type,
-        default True.
-        """
+        "获取给定 TempDirectory 类型已配置的自动删除开关，\n        默认为 True。\n        "
         return self._should_delete.get(kind, True)
 
 
@@ -71,9 +67,7 @@ _tempdir_registry: TempDirectoryTypeRegistry | None = None
 
 @contextmanager
 def tempdir_registry() -> Generator[TempDirectoryTypeRegistry, None, None]:
-    """Provides a scoped global tempdir registry that can be used to dictate
-    whether directories should be deleted.
-    """
+    "提供带作用域的全局临时目录注册表，用于控制\n    目录是否应被删除。\n    "
     global _tempdir_registry
     old_tempdir_registry = _tempdir_registry
     _tempdir_registry = TempDirectoryTypeRegistry()
@@ -148,7 +142,7 @@ class TempDirectory:
 
     @property
     def path(self) -> str:
-        assert not self._deleted, f"Attempted to access deleted path: {self._path}"
+        assert not self._deleted, f"尝试访问已删除的路径：{self._path}"
         return self._path
 
     def __repr__(self) -> str:
@@ -169,7 +163,7 @@ class TempDirectory:
             self.cleanup()
 
     def _create(self, kind: str) -> str:
-        """Create a temporary directory and store its path in self.path"""
+        "创建一个临时目录并把其路径保存在 self.path 中"
         # We realpath here because some systems have their default tmpdir
         # symlinked to another directory.  This tends to confuse build
         # scripts, so we canonicalize the path by traversing potential
@@ -179,7 +173,7 @@ class TempDirectory:
         return path
 
     def cleanup(self) -> None:
-        """Remove the temporary directory created and reset state"""
+        "移除已创建的临时目录并重置状态"
         self._deleted = True
         if not os.path.exists(self._path):
             return
@@ -191,19 +185,19 @@ class TempDirectory:
             path: Path,
             exc_val: BaseException,
         ) -> None:
-            """Log a warning for a `rmtree` error and continue"""
+            "对 `rmtree` 错误记录一条警告后继续"
             formatted_exc = "\n".join(
                 traceback.format_exception_only(type(exc_val), exc_val)
             )
             formatted_exc = formatted_exc.rstrip()  # remove trailing new line
             if func in (os.unlink, os.remove, os.rmdir):
                 logger.debug(
-                    "Failed to remove a temporary file '%s' due to %s.\n",
+                    "无法移除临时文件 '%s'，原因：%s。\n",
                     path,
                     formatted_exc,
                 )
             else:
-                logger.debug("%s failed with %s.", func.__qualname__, formatted_exc)
+                logger.debug("%s 失败，原因：%s。", func.__qualname__, formatted_exc)
             errors.append(exc_val)
 
         if self.ignore_cleanup_errors:
@@ -215,8 +209,7 @@ class TempDirectory:
                 rmtree(self._path, onexc=onerror)
             if errors:
                 logger.warning(
-                    "Failed to remove contents in a temporary directory '%s'.\n"
-                    "You can safely remove it manually.",
+                    "无法移除临时目录 '%s' 中的内容。\n你可以自行安全地删除它。",
                     self._path,
                 )
         else:
@@ -251,13 +244,7 @@ class AdjacentTempDirectory(TempDirectory):
 
     @classmethod
     def _generate_names(cls, name: str) -> Generator[str, None, None]:
-        """Generates a series of temporary names.
-
-        The algorithm replaces the leading characters in the name
-        with ones that are valid filesystem characters, but are not
-        valid package names (for both Python and pip definitions of
-        package).
-        """
+        "生成一系列临时名称。\n\n        该算法把名称的首部字符替换为文件系统允许、\n        但不是合法包名（按 Python 与 pip 对包名的定义）\n        的字符。\n        "
         for i in range(1, len(name)):
             for candidate in itertools.combinations_with_replacement(
                 cls.LEADING_CHARS, i - 1

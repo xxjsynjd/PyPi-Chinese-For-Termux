@@ -24,26 +24,9 @@ logger = getLogger(__name__)
 
 
 class LockCommand(RequirementCommand):
-    """
-    EXPERIMENTAL - Lock packages and their dependencies from:
+    "\n    实验性功能 —— 从以下来源锁定包及其依赖：\n\n    - 使用依赖要求说明从 PyPI（及其他索引）锁定。\n    - VCS 项目地址。\n    - 本地项目目录。\n    - 本地或远程源码归档文件。\n\n    pip 也支持从“依赖要求文件”锁定，它能方便地一次性指定要安装的整个环境。\n\n    生成的锁文件仅在当前 Python 版本与平台上保证有效。\n    "
 
-    - PyPI (and other indexes) using requirement specifiers.
-    - VCS project urls.
-    - Local project directories.
-    - Local or remote source archives.
-
-    pip also supports locking from "requirements files", which provide an easy
-    way to specify a whole environment to be installed.
-
-    The generated lock file is only guaranteed to be valid for the current
-    python version and platform.
-    """
-
-    usage = """
-      %prog [options] [-e] <local project path> ...
-      %prog [options] <requirement specifier> [package-index-options] ...
-      %prog [options] -r <requirements file> [package-index-options] ...
-      %prog [options] <archive url/path> ..."""
+    usage = "\n      %prog [options] [-e] <local project path> ...\n      %prog [options] <requirement specifier> [package-index-options] ...\n      %prog [options] -r <requirements file> [package-index-options] ...\n      %prog [options] <archive url/path> ..."
 
     def add_options(self) -> None:
         self.cmd_opts.add_option(
@@ -54,7 +37,7 @@ class LockCommand(RequirementCommand):
                 metavar="path",
                 type="path",
                 default="pylock.toml",
-                help="Lock file name (default=pylock.toml). Use - for stdout.",
+                help="锁文件名（默认 pylock.toml）。使用 - 表示输出到标准输出。",
             )
         )
         self.cmd_opts.add_option(cmdoptions.requirements())
@@ -98,9 +81,7 @@ class LockCommand(RequirementCommand):
         logger.verbose("Using %s", get_pip_version())
 
         logger.warning(
-            "pip lock is currently an experimental command. "
-            "It may be removed/changed in a future release "
-            "without prior warning."
+            "pip lock 目前是实验性命令。它可能在未来的版本中被移除或修改，且不事先通知。"
         )
 
         self.check_build_constraints(options)
@@ -157,7 +138,7 @@ class LockCommand(RequirementCommand):
             output_file_path = Path(options.output_file)
             if not is_valid_pylock_path(output_file_path):
                 logger.warning(
-                    "%s is not a valid lock file name.",
+                    "%s 不是有效的锁文件名。",
                     output_file_path,
                 )
             base_dir = output_file_path.parent

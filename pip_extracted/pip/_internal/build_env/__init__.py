@@ -1,4 +1,4 @@
-"""Build environments used for isolation during build backend calls."""
+"调用构建后端期间用于隔离的构建环境。"
 
 from pip._internal.build_env.base import (
     BuildEnvironment,

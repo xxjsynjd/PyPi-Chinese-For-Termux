@@ -143,10 +143,10 @@ class SubprocessBuildEnvironmentInstaller:
         identify_requirement = (
             f" for {for_req.name}" if for_req and for_req.name else ""
         )
-        with open_spinner(f"正在安装 {kind}") as spinner:
+        with open_spinner(f"Installing {kind}") as spinner:
             call_subprocess(
                 args,
-                command_desc=f"正在安装 {kind}{identify_requirement}",
+                command_desc=f"installing {kind}{identify_requirement}",
                 spinner=spinner,
                 extra_environ={"_PIP_IN_BUILD_IGNORE_CONSTRAINTS": "1"},
             )
@@ -219,7 +219,7 @@ class InprocessBuildEnvironmentInstaller:
         kind: str,
         for_req: InstallRequirement | None,
     ) -> None:
-        """Install entrypoint. Manages output capturing and error handling."""
+        "安装入口点，负责输出捕获与错误处理。"
         capture_logs = not logger.isEnabledFor(VERBOSE) and self._level == 0
         if capture_logs:
             # Hide the logs from the installation of build dependencies.
@@ -229,7 +229,7 @@ class InprocessBuildEnvironmentInstaller:
         else:
             # Otherwise, pass-through all logs (with a header).
             capture_ctx, spinner = nullcontext(StringIO()), nullcontext()
-            logger.info("Installing %s ...", kind)
+            logger.info("正在安装 %s ...", kind)
 
         try:
             self._level += 1
@@ -255,7 +255,7 @@ class InprocessBuildEnvironmentInstaller:
                 if isinstance(exc, PipError):
                     logger.error("%s", exc)
                 else:
-                    logger.exception("pip crashed unexpectedly")
+                    logger.exception("pip 意外崩溃")
             raise BuildDependencyInstallError(
                 for_req, requirements, cause=exc, log_lines=logs
             )
@@ -264,7 +264,7 @@ class InprocessBuildEnvironmentInstaller:
             self._level -= 1
 
     def _install_impl(self, requirements: Iterable[str], prefix: Prefix) -> None:
-        """Core build dependency install logic."""
+        "构建依赖安装的核心逻辑。"
         from pip._internal.commands.install import installed_packages_summary
         from pip._internal.req import install_given_reqs
         from pip._internal.req.constructors import install_req_from_line
@@ -309,7 +309,7 @@ class InprocessBuildEnvironmentInstaller:
             logger.info(summary)
 
     def _make_resolver(self) -> BaseResolver:
-        """Create a new resolver for one time use."""
+        "创建一个仅使用一次的依赖解析器。"
         # Legacy installer never used the legacy resolver so create a
         # resolvelib resolver directly. Yuck.
         from pip._internal.req.constructors import install_req_from_req_string

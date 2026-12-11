@@ -75,12 +75,11 @@ def _emit_pkg_resources_deprecation_if_needed() -> None:
 
     # The user has decided to use pkg_resources, so we warn.
     deprecated(
-        reason="Using the pkg_resources metadata backend is deprecated.",
+        reason="使用 pkg_resources 元数据后端已被弃用。",
         replacement=(
-            "to use the default importlib.metadata backend, "
-            "by unsetting the _PIP_USE_IMPORTLIB_METADATA environment variable"
+            "请取消设置 _PIP_USE_IMPORTLIB_METADATA 环境变量，以改用默认的 importlib.metadata 后端"
         ),
-        gone_in="26.3",
+        gone_in="27.0",
         issue=13317,
     )
 
@@ -106,44 +105,24 @@ def select_backend() -> Backend:
 
 
 def get_default_environment() -> BaseEnvironment:
-    """Get the default representation for the current environment.
-
-    This returns an Environment instance from the chosen backend. The default
-    Environment instance should be built from ``sys.path`` and may use caching
-    to share instance state across calls.
-    """
+    "获取当前环境的默认表示。\n\n    这会从所选后端返回一个 Environment 实例。默认的\n    Environment 实例应基于 ``sys.path`` 构建，并可使用缓存\n    在多次调用之间共享实例状态。\n    "
     return select_backend().Environment.default()
 
 
 def get_environment(paths: list[str] | None) -> BaseEnvironment:
-    """Get a representation of the environment specified by ``paths``.
-
-    This returns an Environment instance from the chosen backend based on the
-    given import paths. The backend must build a fresh instance representing
-    the state of installed distributions when this function is called.
-    """
+    "获取 ``paths`` 所指定环境的表示。\n\n    这会基于给定的导入路径，从所选后端返回一个 Environment 实例。\n    该后端必须在调用本函数时构建一个表示当前已安装分发包状态的新实例。\n    "
     return select_backend().Environment.from_paths(paths)
 
 
 def get_directory_distribution(directory: str) -> BaseDistribution:
-    """Get the distribution metadata representation in the specified directory.
-
-    This returns a Distribution instance from the chosen backend based on
-    the given on-disk ``.dist-info`` directory.
-    """
+    "获取指定目录中的分发包元数据表示。\n\n    这会基于给定的磁盘上 ``.dist-info`` 目录，从所选后端返回一个\n    Distribution 实例。\n    "
     return select_backend().Distribution.from_directory(directory)
 
 
 def get_wheel_distribution(
     wheel: Wheel, canonical_name: NormalizedName
 ) -> BaseDistribution:
-    """Get the representation of the specified wheel's distribution metadata.
-
-    This returns a Distribution instance from the chosen backend based on
-    the given wheel's ``.dist-info`` directory.
-
-    :param canonical_name: Normalized project name of the given wheel.
-    """
+    "获取指定 wheel 的分发包元数据表示。\n\n    这会基于给定 wheel 的 ``.dist-info`` 目录，从所选后端返回一个\n    Distribution 实例。\n\n    :param canonical_name: 该 wheel 的规范化项目名。\n    "
     return select_backend().Distribution.from_wheel(wheel, canonical_name)
 
 

@@ -1,15 +1,4 @@
-"""Configuration management setup
-
-Some terminology:
-- name
-  As written in config files.
-- value
-  Value associated with a name
-- key
-  Name combined with it's section (section.name)
-- variant
-  A single word describing where the configuration key-value pair came from
-"""
+"配置管理相关设置\n\n一些术语：\n- name（名称）\n  与配置文件中的写法一致。\n- value（值）\n  与某个名称关联的值\n- key（键）\n  名称与其所在节的组合（section.name）\n- variant（变体）\n  用一个词描述该配置键值对来自何处\n"
 
 from __future__ import annotations
 
@@ -38,7 +27,7 @@ ENV_NAMES_IGNORED = "version", "help"
 # The kinds of configurations there are.
 # TODO: Use StrEnum when Python 3.10 support is dropped.
 class Kind(str, Enum):
-    """Configuration sources, including files and environment variables."""
+    "配置来源，包括文件与环境变量。"
 
     USER = "user"  # User Specific
     GLOBAL = "global"  # System Wide
@@ -58,7 +47,7 @@ logger = getLogger(__name__)
 
 # NOTE: Maybe use the optionx attribute to normalize keynames.
 def _normalize_name(name: str) -> str:
-    """Make a name consistent regardless of source (environment or file)"""
+    "使名称无论来源（环境变量或文件）都保持一致"
     name = name.lower().replace("_", "-")
     name = name.removeprefix("--")  # only prefer long opts
     return name
@@ -67,8 +56,7 @@ def _normalize_name(name: str) -> str:
 def _disassemble_key(name: str) -> list[str]:
     if "." not in name:
         error_message = (
-            "Key does not contain dot separated section and key. "
-            f"Perhaps you wanted to use 'global.{name}' instead?"
+            f"键中不包含以点分隔的节名与键名。你也许想用 'global.{name}' 代替？"
         )
         raise ConfigurationError(error_message)
     return name.split(".", 1)
@@ -93,6 +81,13 @@ def get_configuration_files() -> dict[Kind, list[str]]:
     }
 
 
+class _RawConfigParser(configparser.RawConfigParser):
+    "键名已规范化的 RawConfigParser。"
+
+    def optionxform(self, optionstr: str) -> str:
+        return _normalize_name(optionstr)
+
+
 class Configuration:
     """Handles management of configuration.
 
@@ -112,7 +107,7 @@ class Configuration:
 
         if load_only is not None and load_only not in VALID_LOAD_ONLY:
             raise ConfigurationError(
-                "Got invalid value for load_only - should be one of {}".format(
+                "load_only 的取值无效 —— 应为 {} 之一".format(
                     ", ".join(map(repr, VALID_LOAD_ONLY))
                 )
             )
@@ -127,30 +122,29 @@ class Configuration:
             variant: {} for variant in OVERRIDE_ORDER
         }
         self._modified_parsers: list[tuple[str, RawConfigParser]] = []
+        self._use_env = False
 
     def load(self) -> None:
-        """Loads configuration from configuration files and environment"""
+        "从配置文件与环境变量加载配置"
         self._load_config_files()
         if not self.isolated:
             self._load_environment_vars()
 
     def get_file_to_edit(self) -> str | None:
-        """Returns the file with highest priority in configuration"""
-        assert self.load_only is not None, "Need to be specified a file to be editing"
+        "返回配置中优先级最高的文件"
+        assert self.load_only is not None, "需要指定要编辑的文件"
 
         try:
             return self._get_parser_to_modify()[0]
-        except IndexError:
+        except ConfigurationError:
             return None
 
     def items(self) -> Iterable[tuple[str, Any]]:
-        """Returns key-value pairs like dict.items() representing the loaded
-        configuration
-        """
+        "返回类似 dict.items() 的键值对，表示已加载的配置\n        "
         return self._dictionary.items()
 
     def get_value(self, key: str) -> Any:
-        """Get a value from the configuration."""
+        "从配置中获取一个值。"
         orig_key = key
         key = _normalize_name(key)
         try:
@@ -162,10 +156,10 @@ class Configuration:
             # disassembling triggers a more useful error message than simply
             # "No such key" in the case that the key isn't in the form command.option
             _disassemble_key(key)
-            raise ConfigurationError(f"No such key - {orig_key}")
+            raise ConfigurationError(f"没有该键 —— {orig_key}")
 
     def set_value(self, key: str, value: Any) -> None:
-        """Modify a value in the configuration."""
+        "修改配置中的一个值。"
         key = _normalize_name(key)
         self._ensure_have_load_only()
 
@@ -185,19 +179,17 @@ class Configuration:
         self._mark_as_modified(fname, parser)
 
     def unset_value(self, key: str) -> None:
-        """Unset a value in the configuration."""
+        "取消配置中的一个值。"
         orig_key = key
         key = _normalize_name(key)
         self._ensure_have_load_only()
 
         assert self.load_only
-        fname, parser = self._get_parser_to_modify()
-
-        if (
-            key not in self._config[self.load_only][fname]
-            and key not in self._config[self.load_only]
-        ):
-            raise ConfigurationError(f"No such key - {orig_key}")
+        fname, parser = self._get_parser_to_modify(key)
+        load_config = Kind.ENV if self._use_env else self.load_only
+        file_config = self._config[load_config].get(fname, {})
+        if key not in file_config:
+            raise ConfigurationError(f"没有该键 —— {orig_key}")
 
         if parser is not None:
             section, name = _disassemble_key(key)
@@ -206,7 +198,7 @@ class Configuration:
             ):
                 # The option was not removed.
                 raise ConfigurationError(
-                    "Fatal Internal error [id=1]. Please report as a bug."
+                    "致命的内部错误 [id=1]。请将其作为缺陷报告给我们。"
                 )
 
             # The section may be empty after the option was removed.
@@ -214,16 +206,16 @@ class Configuration:
                 parser.remove_section(section)
             self._mark_as_modified(fname, parser)
         try:
-            del self._config[self.load_only][fname][key]
+            del self._config[load_config][fname][key]
         except KeyError:
-            del self._config[self.load_only][key]
+            del self._config[load_config][key]
 
     def save(self) -> None:
-        """Save the current in-memory state."""
+        "保存当前内存中的状态。"
         self._ensure_have_load_only()
 
         for fname, parser in self._modified_parsers:
-            logger.info("Writing to %s", fname)
+            logger.info("正在写入 %s", fname)
 
             # Ensure directory exists.
             ensure_dir(os.path.dirname(fname))
@@ -234,8 +226,7 @@ class Configuration:
                     parser.write(f)
             except OSError as error:
                 raise ConfigurationError(
-                    f"An error occurred while writing to the configuration file "
-                    f"{fname}: {error}"
+                    f"写入配置文件时发生错误 {fname}: {error}"
                 )
 
     #
@@ -244,12 +235,12 @@ class Configuration:
 
     def _ensure_have_load_only(self) -> None:
         if self.load_only is None:
-            raise ConfigurationError("Needed a specific file to be modifying.")
-        logger.debug("Will be working with %s variant only", self.load_only)
+            raise ConfigurationError("需要指定要修改的具体文件。")
+        logger.debug("将只针对 %s 变体进行操作", self.load_only)
 
     @property
     def _dictionary(self) -> dict[str, dict[str, Any]]:
-        """A dictionary representing the loaded configuration."""
+        "表示已加载配置的字典。"
         # NOTE: Dictionaries are not populated if not loaded. So, conditionals
         #       are not needed here.
         retval = {}
@@ -260,22 +251,28 @@ class Configuration:
         return retval
 
     def _load_config_files(self) -> None:
-        """Loads configuration from configuration files"""
+        "从配置文件加载配置"
         config_files = dict(self.iter_config_files())
         if config_files[Kind.ENV][0:1] == [os.devnull]:
             logger.debug(
-                "Skipping loading configuration files due to "
-                "environment's PIP_CONFIG_FILE being os.devnull"
+                "由于环境的 PIP_CONFIG_FILE 为 os.devnull，跳过加载配置文件"
             )
             return
 
+        env_config_file = os.environ.get("PIP_CONFIG_FILE")
         for variant, files in config_files.items():
             for fname in files:
                 # If there's specific variant set in `load_only`, load only
                 # that variant, not the others.
                 if self.load_only is not None and variant != self.load_only:
-                    logger.debug("Skipping file '%s' (variant: %s)", fname, variant)
-                    continue
+                    is_env_redirect = (
+                        variant == Kind.ENV
+                        and fname == env_config_file
+                        and self.load_only == Kind.USER
+                    )
+                    if not is_env_redirect:
+                        logger.debug("跳过文件 '%s'（变体：%s）", fname, variant)
+                        continue
 
                 parser = self._load_file(variant, fname)
 
@@ -283,30 +280,30 @@ class Configuration:
                 self._parsers[variant].append((fname, parser))
 
     def _load_file(self, variant: Kind, fname: str) -> RawConfigParser:
-        logger.verbose("For variant '%s', will try loading '%s'", variant, fname)
+        logger.verbose("对于变体 '%s'，将尝试加载 '%s'", variant, fname)
         parser = self._construct_parser(fname)
 
+        self._config[variant].setdefault(fname, {})
         for section in parser.sections():
             items = parser.items(section)
-            self._config[variant].setdefault(fname, {})
             self._config[variant][fname].update(self._normalized_keys(section, items))
 
         return parser
 
     def _construct_parser(self, fname: str) -> RawConfigParser:
-        parser = configparser.RawConfigParser()
+        parser = _RawConfigParser()
         # If there is no such file, don't bother reading it but create the
         # parser anyway, to hold the data.
         # Doing this is useful when modifying and saving files, where we don't
         # need to construct a parser.
         if os.path.exists(fname):
-            locale_encoding = get_locale_encoding()
+            encoding = "utf-8" if sys.flags.utf8_mode else get_locale_encoding()
             try:
-                parser.read(fname, encoding=locale_encoding)
+                parser.read(fname, encoding=encoding)
             except UnicodeDecodeError:
                 # See https://github.com/pypa/pip/issues/4963
                 raise ConfigurationFileCouldNotBeLoaded(
-                    reason=f"contains invalid {locale_encoding} characters",
+                    reason=f"包含无效的 {encoding} characters",
                     fname=fname,
                 )
             except configparser.Error as error:
@@ -315,7 +312,7 @@ class Configuration:
         return parser
 
     def _load_environment_vars(self) -> None:
-        """Loads configuration from environment variables"""
+        "从环境变量加载配置"
         self._config[Kind.ENV_VAR].setdefault(":env:", {})
         self._config[Kind.ENV_VAR][":env:"].update(
             self._normalized_keys(":env:", self.get_environ_vars())
@@ -324,11 +321,7 @@ class Configuration:
     def _normalized_keys(
         self, section: str, items: Iterable[tuple[str, Any]]
     ) -> dict[str, Any]:
-        """Normalizes items to construct a dictionary with normalized keys.
-
-        This routine is where the names become keys and are made the same
-        regardless of source - configuration files or environment.
-        """
+        "规范化各项，以构造键名已规范化的字典。\n\n        此例程是名称变成键、并无论来自配置文件还是环境变量都保持一致的\n        地方。\n        "
         normalized = {}
         for name, val in items:
             key = section + "." + _normalize_name(name)
@@ -336,7 +329,7 @@ class Configuration:
         return normalized
 
     def get_environ_vars(self) -> Iterable[tuple[str, str]]:
-        """Returns a generator with all environmental vars with prefix PIP_"""
+        "返回一个生成器，包含所有以 PIP_ 为前缀的环境变量"
         for key, val in os.environ.items():
             if key.startswith("PIP_"):
                 name = key[4:].lower()
@@ -377,18 +370,43 @@ class Configuration:
             yield Kind.ENV, []
 
     def get_values_in_config(self, variant: Kind) -> dict[str, Any]:
-        """Get values present in a config file"""
+        "获取配置文件中存在的值"
         return self._config[variant]
 
-    def _get_parser_to_modify(self) -> tuple[str, RawConfigParser]:
+    def _get_parser_to_modify(
+        self, key: str | None = None
+    ) -> tuple[str, RawConfigParser]:
         # Determine which parser to modify
         assert self.load_only
         parsers = self._parsers[self.load_only]
         if not parsers:
-            # This should not happen if everything works correctly.
+            env_config_file = os.environ.get("PIP_CONFIG_FILE")
+            if env_config_file == os.devnull:
+                raise ConfigurationError(
+                    f"当 PIP_CONFIG_VALUE 被设为以下值时无法写入：{env_config_file}"
+                )
+            if env_config_file and self.load_only in (Kind.USER, Kind.GLOBAL):
+                parser = self._construct_parser(env_config_file)
+                self._parsers[self.load_only].append((env_config_file, parser))
+                self._use_env = True
+                logger.warning(
+                    "由于设置了 PIP_CONFIG_FILE，更改将应用到 '%s'，而不是 '%s'。要恢复常规行为，请取消设置 PIP_CONFIG_FILE。",
+                    env_config_file,
+                    self.load_only,
+                )
+                return env_config_file, parser
+
             raise ConfigurationError(
-                "Fatal Internal error [id=2]. Please report as a bug."
+                "致命的内部错误 [id=2]。请将其作为缺陷报告给我们。"
             )
+
+        if key is None:
+            return parsers[-1]
+
+        section, name = _disassemble_key(key)
+        for fname, parser in reversed(parsers):
+            if parser.has_section(section) and parser.has_option(section, name):
+                return fname, parser
 
         # Use the highest priority parser.
         return parsers[-1]

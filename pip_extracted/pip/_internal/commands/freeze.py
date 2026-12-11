@@ -22,15 +22,10 @@ def _dev_pkgs() -> set[str]:
 
 
 class FreezeCommand(Command):
-    """
-    Output installed packages in requirements format.
-
-    packages are listed in a case-insensitive sorted order.
-    """
+    "\n    以依赖要求格式输出已安装的包。\n\n    包按不区分大小写的排序顺序列出。\n    "
 
     ignore_require_venv = True
-    usage = """
-      %prog [options]"""
+    usage = "\n      %prog [options]"
 
     def add_options(self) -> None:
         self.cmd_opts.add_option(
@@ -41,9 +36,7 @@ class FreezeCommand(Command):
             default=[],
             metavar="file",
             help=(
-                "Use the order in the given requirements file and its "
-                "comments when generating output. This option can be "
-                "used multiple times."
+                "生成输出时按给定依赖要求文件中的顺序及其注释排序。该选项可多次使用。"
             ),
         )
         self.cmd_opts.add_option(
@@ -53,8 +46,7 @@ class FreezeCommand(Command):
             action="store_true",
             default=False,
             help=(
-                "If in a virtualenv that has global access, do not output "
-                "globally-installed packages."
+                "若处于可访问全局包的虚拟环境中，则不输出全局安装的包。"
             ),
         )
         self.cmd_opts.add_option(
@@ -62,7 +54,7 @@ class FreezeCommand(Command):
             dest="user",
             action="store_true",
             default=False,
-            help="Only output packages installed in user-site.",
+            help="只输出安装在用户 site 目录中的包。",
         )
         self.cmd_opts.add_option(cmdoptions.list_path())
         self.cmd_opts.add_option(
@@ -70,15 +62,14 @@ class FreezeCommand(Command):
             dest="freeze_all",
             action="store_true",
             help=(
-                "Do not skip these packages in the output:"
-                " {}".format(", ".join(_dev_pkgs()))
+                "输出时不跳过这些包：{}".format(", ".join(_dev_pkgs()))
             ),
         )
         self.cmd_opts.add_option(
             "--exclude-editable",
             dest="exclude_editable",
             action="store_true",
-            help="Exclude editable package from output.",
+            help="从输出中排除可编辑安装的包。",
         )
         self.cmd_opts.add_option(cmdoptions.list_exclude())
 

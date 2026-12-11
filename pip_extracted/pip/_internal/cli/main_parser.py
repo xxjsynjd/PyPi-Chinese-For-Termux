@@ -1,4 +1,4 @@
-"""A single place for constructing and exposing the main parser"""
+"集中构造并暴露主解析器的唯一位置"
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ __all__ = ["create_main_parser", "parse_command"]
 
 
 def create_main_parser() -> ConfigOptionParser:
-    """Creates and returns the main parser for pip's CLI"""
+    "创建并返回 pip 命令行使用的主解析器"
 
     parser = ConfigOptionParser(
         usage="\n%prog <command> [options]",
@@ -86,7 +86,7 @@ def parse_command(args: list[str]) -> tuple[str, list[str]]:
         interpreter = identify_python_interpreter(general_options.python)
         if interpreter is None:
             raise CommandError(
-                f"Could not locate Python interpreter {general_options.python}"
+                f"无法定位 Python 解释器 {general_options.python}"
             )
 
         pip_cmd = [
@@ -97,13 +97,23 @@ def parse_command(args: list[str]) -> tuple[str, list[str]]:
 
         # Set a flag so the child doesn't re-invoke itself, causing
         # an infinite loop.
-        os.environ["_PIP_RUNNING_IN_SUBPROCESS"] = "1"
-        returncode = 0
+        subprocess_env = os.environ.copy()
+        subprocess_env["_PIP_RUNNING_IN_SUBPROCESS"] = "1"
+
         try:
-            proc = subprocess.run(pip_cmd)
-            returncode = proc.returncode
+            # Based on CPython's test-runner interrupt cleanup:
+            # https://github.com/python/cpython/blob/6c695bfad45ddde73d0d674286800fbe295f0627/Lib/test/libregrtest/main.py#L728-L739
+            with subprocess.Popen(pip_cmd, env=subprocess_env) as proc:
+                try:
+                    returncode = proc.wait()
+                except KeyboardInterrupt:
+                    # Reap before warning or traceback rendering reads replaced files.
+                    proc.kill()
+                    proc.wait()
+                    returncode = 1
         except (subprocess.SubprocessError, OSError) as exc:
-            raise CommandError(f"Failed to run pip under {interpreter}: {exc}")
+            raise CommandError(f"在以下解释器下运行 pip 失败：{interpreter}: {exc}")
+
         sys.exit(returncode)
 
     # --version
@@ -123,9 +133,9 @@ def parse_command(args: list[str]) -> tuple[str, list[str]]:
     if cmd_name not in commands_dict:
         guess = get_similar_commands(cmd_name)
 
-        msg = [f'unknown command "{cmd_name}"']
+        msg = [f"未知命令 \"{cmd_name}\""]
         if guess:
-            msg.append(f'maybe you meant "{guess}"')
+            msg.append(f"你是不是想输入 \"{guess}\"")
 
         raise CommandError(" - ".join(msg))
 

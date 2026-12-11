@@ -1,4 +1,4 @@
-"""Metadata generation logic for source distributions."""
+"源码分发的元数据生成逻辑。"
 
 import os
 
@@ -16,10 +16,7 @@ from pip._internal.utils.temp_dir import TempDirectory
 def generate_editable_metadata(
     build_env: BuildEnvironment, backend: BuildBackendHookCaller, details: str
 ) -> str:
-    """Generate metadata using mechanisms described in PEP 660.
-
-    Returns the generated metadata directory.
-    """
+    "按 PEP 660 描述的机制生成元数据。\n\n    返回生成的元数据目录。\n    "
     metadata_tmpdir = TempDirectory(kind="modern-metadata", globally_managed=True)
 
     metadata_dir = metadata_tmpdir.path
@@ -29,7 +26,7 @@ def generate_editable_metadata(
         # prepare_metadata_for_build_wheel/editable, so we don't have to
         # consider the possibility that this hook doesn't exist.
         runner = runner_with_spinner_message(
-            "Preparing editable metadata (pyproject.toml)"
+            "正在准备可编辑安装的元数据（pyproject.toml）"
         )
         with backend.subprocess_runner(runner):
             try:

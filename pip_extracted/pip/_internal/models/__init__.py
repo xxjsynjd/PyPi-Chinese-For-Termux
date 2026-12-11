@@ -1,1 +1,1 @@
-"""A package that contains models that represent entities."""
+"包含表示各类实体的模型的包。"

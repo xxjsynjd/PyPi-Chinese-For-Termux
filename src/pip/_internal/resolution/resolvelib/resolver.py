@@ -155,9 +155,7 @@ class Resolver(BaseResolver):
                 if candidate.source_link.is_wheel:
                     # is a local wheel -- do nothing.
                     logger.info(
-                        "%s is already installed with the same version as the "
-                        "provided wheel. Use --force-reinstall to force an "
-                        "installation of the wheel.",
+                        "%s 已安装的版本与提供的 wheel 相同。请使用 --force-reinstall 强制安装该 wheel。",
                         ireq.name,
                     )
                     continue
@@ -172,14 +170,12 @@ class Resolver(BaseResolver):
                 # The reason can contain non-ASCII characters, Unicode
                 # is required for Python 2.
                 msg = (
-                    "The candidate selected for download or install is a "
-                    "yanked version: {name!r} candidate (version {version} "
-                    "at {link})\nReason for being yanked: {reason}"
+                    "被选中用于下载或安装的候选是被撤回（yank）的版本：{name!r} 候选（版本 {version}，位于 {link}）\n被撤回的原因：{reason}"
                 ).format(
                     name=candidate.name,
                     version=candidate.version,
                     link=link,
-                    reason=link.yanked_reason or "<none given>",
+                    reason=link.yanked_reason or "<未给出>",
                 )
                 logger.warning(msg)
 
@@ -207,7 +203,7 @@ class Resolver(BaseResolver):
         arbitrary points. We make no guarantees about where the cycle
         would be broken, other than it *would* be broken.
         """
-        assert self._result is not None, "must call resolve() first"
+        assert self._result is not None, "必须先调用 resolve()"
 
         if not req_set.requirements:
             # Nothing is left to install, so we do not need an order.
@@ -331,11 +327,6 @@ def _req_set_item_sorter(
     item: tuple[str, InstallRequirement],
     weights: dict[str | None, int],
 ) -> tuple[int, str]:
-    """Key function used to sort install requirements for installation.
-
-    Based on the "weight" mapping calculated in ``get_installation_order()``.
-    The canonical package name is returned as the second member as a tie-
-    breaker to ensure the result is predictable, which is useful in tests.
-    """
+    "用于对安装依赖要求排序的键函数。\n\n    基于 ``get_installation_order()`` 中计算出的 “weight” 映射。\n    规范化包名作为第二成员返回，用于打破平局，以保证结果可预测，\n    这在测试中很有用。\n    "
     name = canonicalize_name(item[0])
     return weights[name], name

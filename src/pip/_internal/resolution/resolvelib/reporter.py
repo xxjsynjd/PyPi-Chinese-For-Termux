@@ -17,31 +17,21 @@ class PipReporter(BaseReporter[Requirement, Candidate, str]):
         self.reject_count_by_package: defaultdict[str, int] = defaultdict(int)
         self._constraints = constraints or {}
 
+        # Only true after a second candidate of this package is rejected.
         self._messages_at_reject_count = {
-            1: (
-                "pip is looking at multiple versions of {package_name} to "
-                "determine which version is compatible with other "
-                "requirements. This could take a while."
+            2: (
+                "pip 正在查看 {package_name} 的多个版本，以确定哪个版本与其他依赖要求兼容。这可能需要一些时间。"
             ),
             8: (
-                "pip is still looking at multiple versions of {package_name} to "
-                "determine which version is compatible with other "
-                "requirements. This could take a while."
+                "pip 仍在查看 {package_name} 的多个版本，以确定哪个版本与其他依赖要求兼容。这可能需要一些时间。"
             ),
             13: (
-                "This is taking longer than usual. You might need to provide "
-                "the dependency resolver with stricter constraints to reduce "
-                "runtime. See https://pip.pypa.io/warnings/backtracking for "
-                "guidance. If you want to abort this run, press Ctrl + C."
+                "这比通常耗时更长。你可能需要为依赖解析器提供更严格的约束以减少运行时间。参见 https://pip.pypa.io/warnings/backtracking。若想中止本次运行，请按 Ctrl + C。"
             ),
         }
 
     def rejecting_candidate(self, criterion: Any, candidate: Candidate) -> None:
-        """Report a candidate being rejected.
-
-        Logs both the rejection count message (if applicable) and details about
-        the requirements and constraints that caused the rejection.
-        """
+        "报告某个候选被拒绝。\n\n        同时记录拒绝次数消息（如适用）以及导致拒绝的依赖要求与约束详情。\n        "
         self.reject_count_by_package[candidate.name] += 1
 
         count = self.reject_count_by_package[candidate.name]
@@ -49,14 +39,14 @@ class PipReporter(BaseReporter[Requirement, Candidate, str]):
             message = self._messages_at_reject_count[count]
             logger.info("INFO: %s", message.format(package_name=candidate.name))
 
-        msg = "Will try a different candidate, due to conflict:"
+        msg = "由于冲突，将尝试另一个候选："
         for req_info in criterion.information:
             req, parent = req_info.requirement, req_info.parent
             msg += "\n    "
             if parent:
-                msg += f"{parent.name} {parent.version} depends on "
+                msg += f"{parent.name} {parent.version} 依赖于 "
             else:
-                msg += "The user requested "
+                msg += "用户请求了 "
             msg += req.format_for_error()
 
         # Add any relevant constraints
@@ -65,13 +55,13 @@ class PipReporter(BaseReporter[Requirement, Candidate, str]):
             constraint = self._constraints.get(name)
             if constraint and constraint.specifier:
                 constraint_text = f"{name}{constraint.format_for_error()}"
-                msg += f"\n    The user requested (constraint) {constraint_text}"
+                msg += f"\n    用户请求了（约束）{constraint_text}"
 
         logger.debug(msg)
 
 
 class PipDebuggingReporter(BaseReporter[Requirement, Candidate, str]):
-    """A reporter that does an info log for every event it sees."""
+    "对所见每个事件都记录一条 info 日志的报告器。"
 
     def starting(self) -> None:
         logger.info("Reporter.starting()")

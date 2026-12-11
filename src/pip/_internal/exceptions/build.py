@@ -1,4 +1,4 @@
-"""Build environment related pip exceptions."""
+"构建环境相关的 pip 异常。"
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 
 class BuildDependencyInstallError(DiagnosticPipError):
-    """Raised when build dependencies cannot be installed."""
+    "无法安装构建依赖时抛出。"
 
     reference = "failed-build-dependency-install"
 
@@ -35,16 +35,15 @@ class BuildDependencyInstallError(DiagnosticPipError):
         log_lines: list[str] | None,
     ) -> None:
         if isinstance(cause, PipError):
-            note = "This is likely not a problem with pip."
+            note = "这很可能不是 pip 的问题。"
         else:
             note = (
-                "pip crashed unexpectedly. Please file an issue on pip's issue "
-                "tracker: https://github.com/pypa/pip/issues/new"
+                "pip 意外崩溃。请在 pip 的问题跟踪系统中提交 issue：https://github.com/pypa/pip/issues/new"
             )
 
         if log_lines is None:
             # No logs are available, they must have been printed earlier.
-            context = Text("See above for more details.")
+            context = Text("更多细节见上方。")
         else:
             if isinstance(cause, PipError):
                 log_lines.append(f"ERROR: {cause}")
@@ -56,12 +55,12 @@ class BuildDependencyInstallError(DiagnosticPipError):
 
             context = Text.assemble(
                 f"Installing {' '.join(build_reqs)}\n",
-                (f"[{len(log_lines)} lines of output]\n", "red"),
+                (f"[{len(log_lines)} 行输出]\n", "red"),
                 "\n".join(log_lines),
-                ("\n[end of output]", "red"),
+                ("\n[输出结束]", "red"),
             )
 
-        message = Text("Cannot install build dependencies", "green")
+        message = Text("无法安装构建依赖", "green")
         if req:
             message += Text(f" for {req}")
         super().__init__(
@@ -70,7 +69,7 @@ class BuildDependencyInstallError(DiagnosticPipError):
 
 
 class VenvImportError(DiagnosticPipError):
-    """Raised when 'venv' can't be imported."""
+    "无法导入 'venv' 时抛出。"
 
     reference = "venv-import-error"
 
@@ -79,40 +78,37 @@ class VenvImportError(DiagnosticPipError):
             hint_stmt = None
         else:
             hint_stmt = (
-                "If this is an OS-provided Python, it's likely that your OS "
-                "package maintainers have split Python's standard library across "
-                "multiple OS packages."
+                "如果这是操作系统提供的 Python，很可能是你的系统包维护者把 Python 标准库拆分到了多个系统包中。"
             )
         super().__init__(
-            message="Cannot import the 'venv' module of the Python standard library",
+            message="无法导入 Python 标准库中的 'venv' 模块",
             context=(
-                "This is a symptom of a broken/modified Python, which cannot be used "
-                "with pip."
+                "这是 Python 被破坏或被修改的症状，这样的 Python 无法与 pip 配合使用。"
             ),
-            note_stmt="This is an issue with the Python installation itself, not pip.",
+            note_stmt="这是 Python 安装本身的问题，不是 pip 的问题。",
             hint_stmt=hint_stmt,
         )
 
 
 class VenvCreationError(DiagnosticPipError):
-    """Raised when a virtual environment can't be created."""
+    "无法创建虚拟环境时抛出。"
 
     reference = "venv-creation-error"
 
     def __init__(self, context: str) -> None:
         if os.name == "nt":
-            hint = "This may be caused by running antivirus software."
+            hint = "这可能是由杀毒软件造成的。"
         else:
             hint = None
         super().__init__(
-            message="Cannot create a virtual environment",
+            message="无法创建虚拟环境",
             context=Text(context),
             hint_stmt=hint,
         )
 
 
 class InstallationSubprocessError(DiagnosticPipError, InstallationError):
-    """A subprocess call failed."""
+    "子进程调用失败。"
 
     reference = "subprocess-exited-with-error"
 
@@ -124,24 +120,22 @@ class InstallationSubprocessError(DiagnosticPipError, InstallationError):
         output_lines: list[str] | None,
     ) -> None:
         if output_lines is None:
-            output_prompt = Text("No available output.")
+            output_prompt = Text("没有可用的输出。")
         else:
             output_prompt = (
-                Text.from_markup(f"[red][{len(output_lines)} lines of output][/]\n")
+                Text.from_markup(f"[red][{len(output_lines)} 行输出][/]\n")
                 + Text("".join(output_lines))
-                + Text.from_markup(R"[red]\[end of output][/]")
+                + Text.from_markup("[red]\\[输出结束][/]")
             )
 
         super().__init__(
             message=(
-                f"[green]{escape(command_description)}[/] did not run successfully.\n"
-                f"exit code: {exit_code}"
+                f"[green]{escape(command_description)}[/] 未成功运行。\n退出码：{exit_code}"
             ),
             context=output_prompt,
             hint_stmt=None,
             note_stmt=(
-                "This error originates from a subprocess, and is likely not a "
-                "problem with pip."
+                "该错误来自子进程，很可能不是 pip 的问题。"
             ),
         )
 
@@ -149,11 +143,11 @@ class InstallationSubprocessError(DiagnosticPipError, InstallationError):
         self.exit_code = exit_code
 
     def __str__(self) -> str:
-        return f"{self.command_description} exited with {self.exit_code}"
+        return f"{self.command_description} 退出，退出码 {self.exit_code}"
 
 
 class BackendUnavailableError(InstallationSubprocessError):
-    """The build backend could not be loaded."""
+    "无法加载构建后端。"
 
     reference = "backend-unavailable"
 
@@ -162,12 +156,12 @@ class BackendUnavailableError(InstallationSubprocessError):
     ) -> None:
         DiagnosticPipError.__init__(
             self,
-            message=f"Cannot import build backend {escape(backend_name)!r}.",
+            message=f"无法导入构建后端 {escape(backend_name)!r}.",
             context=backend_error,
             hint_stmt=None,
-            note_stmt="This is likely not a problem with pip.",
+            note_stmt="这很可能不是 pip 的问题。",
         )
-        self.command_description = f"Calling build backend hook {hook_name}"
+        self.command_description = f"调用构建后端钩子 {hook_name}"
 
     def __str__(self) -> str:
         return str(self.message)

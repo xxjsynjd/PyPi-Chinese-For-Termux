@@ -5,12 +5,12 @@ import sys
 
 
 def glibc_version_string() -> str | None:
-    "Returns glibc version string, or None if not using glibc."
+    "返回 glibc 版本字符串；若未使用 glibc 则返回 None。"
     return glibc_version_string_confstr() or glibc_version_string_ctypes()
 
 
 def glibc_version_string_confstr() -> str | None:
-    "Primary implementation of glibc_version_string using os.confstr."
+    "使用 os.confstr 的 glibc_version_string 主实现。"
     # os.confstr is quite a bit faster than ctypes.DLL. It's also less likely
     # to be broken or missing. This strategy is used in the standard library
     # platform module:
@@ -30,7 +30,7 @@ def glibc_version_string_confstr() -> str | None:
 
 
 def glibc_version_string_ctypes() -> str | None:
-    "Fallback implementation of glibc_version_string using ctypes."
+    "使用 ctypes 的 glibc_version_string 后备实现。"
 
     try:
         import ctypes
@@ -90,11 +90,7 @@ def glibc_version_string_ctypes() -> str | None:
 # misleading. Solution: instead of using platform, use our code that actually
 # works.
 def libc_ver() -> tuple[str, str]:
-    """Try to determine the glibc version
-
-    Returns a tuple of strings (lib, version) which default to empty strings
-    in case the lookup fails.
-    """
+    "尝试确定 glibc 版本\n\n    返回字符串元组 (lib, version)，查找失败时默认为空字符串。\n    "
     glibc_version = glibc_version_string()
     if glibc_version is None:
         return ("", "")

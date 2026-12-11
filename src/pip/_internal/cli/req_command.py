@@ -1,17 +1,15 @@
-"""Contains the RequirementCommand base class.
-
-This class is in a separate module so the commands that do not always
-need PackageFinder capability don't unnecessarily import the
-PackageFinder machinery and all its vendored dependencies, etc.
-"""
+"包含 RequirementCommand 基类。\n\n本类之所以单独放在一个模块中，是为了让那些并不总是需要 PackageFinder 能力的命令\n不必无谓地导入 PackageFinder 机制及其全部内置依赖等。\n"
 
 from __future__ import annotations
 
 import logging
 import os
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from functools import partial
+from itertools import chain
 from optparse import Values
+from pathlib import Path
 from typing import Any, TypeVar
 
 from pip._internal.build_env import (
@@ -64,6 +62,58 @@ from pip._internal.utils.urls import strip_extras
 logger = logging.getLogger(__name__)
 
 
+@dataclass
+class _PylockRequest:
+    "在评估某个锁文件的包标记之前，先累积该锁文件的选择器。"
+
+    filename: str
+    extras: set[str] = field(default_factory=set)
+    dependency_groups: set[str] = field(default_factory=set)
+    include_default_groups: bool = False
+
+
+def _pylock_source_key(filename: str) -> tuple[str, str, str]:
+    "标识一个来源，以及其相对产物的基准位置。"
+    if filename.lower().startswith(("http:", "https:", "file:")):
+        return "url", filename, ""
+    # Preserve case and parent components because either can change which file opens.
+    source = str(Path(filename).absolute())
+    artifact_base = str(Path(os.path.dirname(filename)).absolute())
+    return "path", source, artifact_base
+
+
+def _collect_requirement_sources(
+    requirements: list[str], groups: list[tuple[str, str]]
+) -> tuple[list[str | _PylockRequest], list[tuple[str, str]]]:
+    "为每个锁文件合并选择器，同时保留各自独立的项目输入。"
+    pylocks: dict[tuple[str, str, str], _PylockRequest] = {}
+    requirement_files: list[str | _PylockRequest] = []
+    project_groups: list[tuple[str, str]] = []
+
+    sources = chain(((filename, None) for filename in requirements), groups)
+    for source, group in sources:
+        filename, extras = strip_extras(source)
+        if not is_valid_pylock_filename(filename):
+            if group is None:
+                requirement_files.append(source)
+            else:
+                project_groups.append((source, group))
+            continue
+
+        key = _pylock_source_key(filename)
+        if key not in pylocks:
+            pylocks[key] = _PylockRequest(filename)
+            requirement_files.append(pylocks[key])
+        request = pylocks[key]
+        request.extras.update(extras)
+        if group is None:
+            request.include_default_groups = True
+        else:
+            request.dependency_groups.add(group)
+
+    return requirement_files, project_groups
+
+
 def should_ignore_regular_constraints() -> bool:
     """
     Whether this process should ignore the regular constraints it inherits.
@@ -90,9 +140,7 @@ _CommandT = TypeVar("_CommandT", bound="RequirementCommand")
 def with_cleanup(
     func: Callable[[_CommandT, Values, list[str]], int],
 ) -> Callable[[_CommandT, Values, list[str]], int]:
-    """Decorator for common logic related to managing temporary
-    directories.
-    """
+    "用于管理临时目录相关通用逻辑的装饰器。\n    "
 
     def configure_tempdir_registry(registry: TempDirectoryTypeRegistry) -> None:
         for t in KEEPABLE_TEMPDIR_TYPES:
@@ -148,13 +196,13 @@ class RequirementCommand(IndexGroupCommand):
         self.cmd_opts.add_option(cmdoptions.no_clean())
 
     def check_build_constraints(self, options: Values) -> None:
-        """Check build constraints with the command's network session."""
+        "使用命令的网络会话检查构建约束。"
         if not options.build_constraints:
             return
 
         if not options.build_isolation:
             raise CommandError(
-                "--build-constraint cannot be used with --no-build-isolation."
+                "--build-constraint 不能与 --no-build-isolation 一起使用。"
             )
 
         session = self.get_default_session(options)
@@ -163,7 +211,7 @@ class RequirementCommand(IndexGroupCommand):
 
     @staticmethod
     def determine_resolver_variant(options: Values) -> str:
-        """Determines which resolver should be used, based on the given options."""
+        "根据给定选项决定应使用哪个解析器。"
         if "legacy-resolver" in options.deprecated_features_enabled:
             return "legacy"
 
@@ -183,9 +231,7 @@ class RequirementCommand(IndexGroupCommand):
         download_dir: str | None = None,
         verbosity: int = 0,
     ) -> RequirementPreparer:
-        """
-        Create a RequirementPreparer instance for the given parameters.
-        """
+        "\n        为给定参数创建一个 RequirementPreparer 实例。\n        "
         temp_build_dir_path = temp_build_dir.path
         assert temp_build_dir_path is not None
         legacy_resolver = False
@@ -195,18 +241,14 @@ class RequirementCommand(IndexGroupCommand):
             lazy_wheel = "fast-deps" in options.features_enabled
             if lazy_wheel:
                 logger.warning(
-                    "pip is using lazily downloaded wheels using HTTP "
-                    "range requests to obtain dependency information. "
-                    "This experimental feature is enabled through "
-                    "--use-feature=fast-deps and it is not ready for "
-                    "production."
+                    "pip 正在使用基于 HTTP 范围请求的惰性 wheel 下载来获取依赖信息。该实验性功能通过 --use-feature=fast-deps 启用，尚未达到可用于生产的状态。"
                 )
         else:
             legacy_resolver = True
             lazy_wheel = False
             if "fast-deps" in options.features_enabled:
                 logger.warning(
-                    "fast-deps has no effect when used with the legacy resolver."
+                    "fast-deps 与旧版解析器一起使用时无效。"
                 )
 
         # Handle build constraints
@@ -236,9 +278,7 @@ class RequirementCommand(IndexGroupCommand):
             build_isolation = "venv"
             if "inprocess-build-deps" in options.features_enabled:
                 logger.warning(
-                    "已启用 --use-feature 'inprocess-build-deps' 和 'venv-isolation'"
-                    " together is currently partially supported. If you encounter"
-                    " broken behaviour, use only one feature."
+                    "同时使用 --use-feature 'inprocess-build-deps' 与 'venv-isolation' 目前只是部分支持。若遇到异常行为，请只使用其中一个特性。"
                 )
         else:
             build_isolation = "virtual"
@@ -276,9 +316,7 @@ class RequirementCommand(IndexGroupCommand):
         upgrade_strategy: str = "to-satisfy-only",
         py_version_info: tuple[int, ...] | None = None,
     ) -> BaseResolver:
-        """
-        Create a Resolver instance for the given parameters.
-        """
+        "\n        为给定参数创建一个 Resolver 实例。\n        "
         make_install_req = partial(
             install_req_from_req_string,
             isolated=options.isolated_mode,
@@ -328,10 +366,11 @@ class RequirementCommand(IndexGroupCommand):
         finder: PackageFinder,
         session: PipSession,
     ) -> list[InstallRequirement]:
-        """
-        Parse command-line arguments into the corresponding requirements.
-        """
+        "\n        把命令行参数解析为对应的依赖要求。\n        "
         requirements: list[InstallRequirement] = []
+        requirement_sources, project_groups = _collect_requirement_sources(
+            options.requirements, options.dependency_groups
+        )
 
         if should_ignore_regular_constraints():
             # Inside an isolated build subprocess: apply the build constraints
@@ -355,8 +394,8 @@ class RequirementCommand(IndexGroupCommand):
             )
             requirements.append(req_to_add)
 
-        if options.dependency_groups:
-            for req in parse_dependency_groups(options.dependency_groups):
+        if project_groups:
+            for req in parse_dependency_groups(project_groups):
                 req_to_add = install_req_from_req_string(
                     req,
                     isolated=options.isolated_mode,
@@ -374,25 +413,23 @@ class RequirementCommand(IndexGroupCommand):
             requirements.append(req_to_add)
 
         # NOTE: options.require_hashes may be set if --require-hashes is True
-        for filename in options.requirements:
-            filename_without_extras, extras = strip_extras(filename)
-            if is_valid_pylock_filename(filename_without_extras):
+        for source in requirement_sources:
+            if isinstance(source, _PylockRequest):
                 logger.warning(
-                    "使用 pylock.toml 作为依赖源 "
-                    "is an experimental feature. "
-                    "It may be removed/changed in a future release "
-                    "without prior warning."
+                    "把 pylock.toml 作为依赖要求来源属于实验性功能。它可能在未来的版本中被移除或修改，且不事先通知。"
                 )
                 for package, package_dist in select_from_pylock_path_or_url(
-                    filename_without_extras,
-                    session,
+                    source.filename,
+                    session=session,
                     format_control=options.format_control,
-                    extras=extras,
+                    extras=source.extras,
+                    dependency_groups=source.dependency_groups,
+                    include_default_groups=source.include_default_groups,
                 ):
                     req_to_add, locked_link = install_req_from_pylock_package(
                         package,
                         package_dist,
-                        filename,
+                        source.filename,
                         user_supplied=True,
                     )
                     requirements.append(req_to_add)
@@ -400,7 +437,7 @@ class RequirementCommand(IndexGroupCommand):
                         finder.add_locked_link(package.name, locked_link)
                 continue
             for parsed_req in parse_requirements(
-                filename, finder=finder, options=options, session=session
+                source, finder=finder, options=options, session=session
             ):
                 req_to_add = install_req_from_parsed_requirement(
                     parsed_req,
@@ -416,7 +453,7 @@ class RequirementCommand(IndexGroupCommand):
 
         if options.requirements_from_scripts:
             if len(options.requirements_from_scripts) > 1:
-                raise CommandError("--requirements-from-script can only be given once")
+                raise CommandError("--requirements-from-script 只能给出一次")
 
             script = options.requirements_from_scripts[0]
             try:
@@ -434,8 +471,7 @@ class RequirementCommand(IndexGroupCommand):
                     version_info=target_python.py_version_info,
                 ):
                     raise UnsupportedPythonVersion(
-                        f"Script {script!r} requires a different Python: "
-                        f"{target_python.py_version} not in {script_requires_python!r}"
+                        f"Script {script!r} 需要另一个 Python 版本：{target_python.py_version} not in {script_requires_python!r}"
                     )
 
             for req in script_metadata.get("dependencies", []):
@@ -448,7 +484,7 @@ class RequirementCommand(IndexGroupCommand):
 
         if options.require_hashes and options.no_require_hashes:
             raise CommandError(
-                "--require-hashes and --no-require-hashes are mutually exclusive"
+                "--require-hashes 与 --no-require-hashes 互斥"
             )
 
         # If any requirement has hash options, enable hash checking for all
@@ -469,24 +505,20 @@ class RequirementCommand(IndexGroupCommand):
             opts = {"name": self.name}
             if options.find_links:
                 raise CommandError(
-                    "You must give at least one requirement to {name} "
-                    '(maybe you meant "pip {name} {links}"?)'.format(
+                    "至少要给 {name} 提供一个依赖要求（你是不是想输入 \"pip {name} {links}\"？）".format(
                         **dict(opts, links=" ".join(options.find_links))
                     )
                 )
             else:
                 raise CommandError(
-                    "You must give at least one requirement to {name} "
-                    '(see "pip help {name}")'.format(**opts)
+                    "至少要给 {name} 提供一个依赖要求（见 \"pip help {name}\"）".format(**opts)
                 )
 
         return requirements
 
     @staticmethod
     def trace_basic_info(finder: PackageFinder) -> None:
-        """
-        Trace basic information about the provided objects.
-        """
+        "\n        为传入的对象记录基本信息。\n        "
         # Display where finder is looking for packages
         search_scope = finder.search_scope
         locations = search_scope.get_formatted_locations()
@@ -500,12 +532,7 @@ class RequirementCommand(IndexGroupCommand):
         target_python: TargetPython | None = None,
         ignore_requires_python: bool = False,
     ) -> PackageFinder:
-        """
-        Create a package finder appropriate to this requirement command.
-
-        :param ignore_requires_python: Whether to ignore incompatible
-            "Requires-Python" values in links. Defaults to False.
-        """
+        "\n        创建适合该依赖命令的包查找器。\n\n        :param ignore_requires_python: 是否忽略链接中不兼容的\n            “Requires-Python” 值。默认为 False。\n        "
         link_collector = LinkCollector.create(session, options=options)
         selection_prefs = SelectionPreferences(
             allow_yanked=True,

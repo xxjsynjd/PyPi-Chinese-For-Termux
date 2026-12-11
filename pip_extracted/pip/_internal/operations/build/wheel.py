@@ -16,16 +16,13 @@ def build_wheel_pep517(
     metadata_directory: str,
     wheel_directory: str,
 ) -> str | None:
-    """Build one InstallRequirement using the PEP 517 build process.
-
-    Returns path to wheel if successfully built. Otherwise, returns None.
-    """
+    "使用 PEP 517 构建流程构建一个 InstallRequirement。\n\n    构建成功则返回 wheel 路径，否则返回 None。\n    "
     assert metadata_directory is not None
     try:
-        logger.debug("Destination directory: %s", wheel_directory)
+        logger.debug("目标目录：%s", wheel_directory)
 
         runner = runner_with_spinner_message(
-            f"Building wheel for {name} (pyproject.toml)"
+            f"正在构建 wheel：{name} (pyproject.toml)"
         )
         with backend.subprocess_runner(runner):
             wheel_name = backend.build_wheel(
@@ -33,6 +30,6 @@ def build_wheel_pep517(
                 metadata_directory=metadata_directory,
             )
     except Exception:
-        logger.error("Failed building wheel for %s", name)
+        logger.error("为 %s 构建 wheel 失败", name)
         return None
     return os.path.join(wheel_directory, wheel_name)

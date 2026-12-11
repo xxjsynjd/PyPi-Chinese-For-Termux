@@ -34,10 +34,7 @@ class Prefix:
 
 
 class BuildEnvironmentInstaller(Protocol):
-    """
-    Interface for installing build dependencies into an isolated build
-    environment.
-    """
+    "把构建依赖安装到隔离构建环境中的接口。"
 
     def install(
         self,
@@ -50,7 +47,7 @@ class BuildEnvironmentInstaller(Protocol):
 
 
 class BuildEnvironment(ContextManager[None], metaclass=abc.ABCMeta):
-    """Creates and manages an isolated environment to install build deps"""
+    "创建并管理用于安装构建依赖的隔离环境"
 
     lib_dirs: list[str]
     python_executable: str
@@ -61,10 +58,7 @@ class BuildEnvironment(ContextManager[None], metaclass=abc.ABCMeta):
     def check_requirements(
         self, reqs: Iterable[str]
     ) -> tuple[set[tuple[str, str]], set[str]]:
-        """Return 2 sets:
-        - conflicting requirements: set of (installed, wanted) reqs tuples
-        - missing requirements: set of reqs
-        """
+        "返回两个集合：\n        - 冲突的依赖要求：由（已安装，期望）依赖对组成的集合\n        - 缺失的依赖要求：由依赖要求组成的集合"
         missing = set()
         conflicting = set()
         if reqs:

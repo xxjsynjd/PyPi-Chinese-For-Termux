@@ -1,4 +1,4 @@
-"""Check direct URL dependencies declared by PyPI distributions."""
+"检查 PyPI 分发所声明的直接 URL 依赖。"
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ def check_pypi_direct_references(
     distribution: BaseDistribution,
     source_link: Link,
 ) -> None:
-    """Reject direct URL dependencies declared by a PyPI distribution."""
+    "拒绝 PyPI 分发所声明的直接 URL 依赖。"
     # ``hostname`` removes credentials and ports and normalizes case.
     hostname = urllib.parse.urlsplit(source_link.url).hostname
     if hostname not in {
@@ -31,15 +31,14 @@ def check_pypi_direct_references(
         return
 
     raise InstallationError(
-        "Distributions from PyPI cannot declare direct URL dependencies.\n"
-        f"{distribution.raw_name} depends on {dependency} "
+        f"来自 PyPI 的分发不得声明直接 URL 依赖。\n{distribution.raw_name} 依赖于 {dependency} "
     )
 
 
 def _first_direct_reference(
     distribution: BaseDistribution,
 ) -> Requirement | None:
-    """Return the first direct URL dependency declared in raw metadata."""
+    "返回原始元数据中声明的第一个直接 URL 依赖。"
     for raw_dependency in distribution.iter_raw_dependencies():
         try:
             # A folded metadata header may retain a leading newline.

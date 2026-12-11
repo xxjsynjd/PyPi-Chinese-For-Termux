@@ -9,10 +9,7 @@ from pip._internal.utils.misc import normalize_version_info
 
 
 class TargetPython:
-    """
-    Encapsulates the properties of a Python interpreter one is targeting
-    for a package install, download, etc.
-    """
+    "\n    封装目标 Python 解释器（用于包安装、下载等）的各项属性。\n    "
 
     __slots__ = [
         "_given_py_version_info",
@@ -67,9 +64,7 @@ class TargetPython:
         self._valid_tags_set: set[Tag] | None = None
 
     def format_given(self) -> str:
-        """
-        Format the given, non-None attributes for display.
-        """
+        "\n        格式化给定的非 None 属性以便显示。\n        "
         display_version = None
         if self._given_py_version_info is not None:
             display_version = ".".join(
@@ -87,11 +82,7 @@ class TargetPython:
         )
 
     def get_sorted_tags(self) -> list[Tag]:
-        """
-        Return the supported PEP 425 tags to check wheel candidates against.
-
-        The tags are returned in order of preference (most preferred first).
-        """
+        "\n        返回用于校验 wheel 候选的、受支持的 PEP 425 标签。\n\n        标签按偏好顺序返回（最优先者在前）。\n        "
         if self._valid_tags is None:
             # Pass versions=None if no py_version_info was given since
             # versions=None uses special default logic.
@@ -112,10 +103,7 @@ class TargetPython:
         return self._valid_tags
 
     def get_unsorted_tags(self) -> set[Tag]:
-        """Exactly the same as get_sorted_tags, but returns a set.
-
-        This is important for performance.
-        """
+        "与 get_sorted_tags 完全相同，但返回集合。\n\n        这对性能很重要。\n        "
         if self._valid_tags_set is None:
             self._valid_tags_set = set(self.get_sorted_tags())
 

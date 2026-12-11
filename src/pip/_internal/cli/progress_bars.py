@@ -37,7 +37,7 @@ def _rich_download_progress_bar(
     size: int | None,
     initial_progress: int | None = None,
 ) -> Generator[bytes, None, None]:
-    assert bar_type == "on", "This should only be used in the default mode."
+    assert bar_type == "on", "这只能在默认模式下使用。"
 
     if not size:
         total = float("inf")
@@ -120,10 +120,7 @@ def _raw_progress_bar(
 def get_download_progress_renderer(
     *, bar_type: BarType, size: int | None = None, initial_progress: int | None = None
 ) -> ProgressRenderer[bytes]:
-    """Get an object that can be used to render the download progress.
-
-    Returns a callable, that takes an iterable to "wrap".
-    """
+    "获取一个可用于渲染下载进度的对象。\n\n    返回一个可调用对象，它接受一个可迭代对象进行“包装”。\n    "
     if bar_type == "on":
         return functools.partial(
             _rich_download_progress_bar,
@@ -144,9 +141,7 @@ def get_download_progress_renderer(
 def get_install_progress_renderer(
     *, bar_type: BarType, total: int
 ) -> ProgressRenderer[InstallRequirement]:
-    """Get an object that can be used to render the install progress.
-    Returns a callable, that takes an iterable to "wrap".
-    """
+    "获取一个可用于渲染安装进度的对象。\n    返回一个可调用对象，它接受一个可迭代对象进行“包装”。\n    "
     if bar_type == "on":
         return functools.partial(_rich_install_progress_bar, total=total)
     else:

@@ -88,7 +88,7 @@ def _infer_prefix() -> str:
 
 
 def _infer_user() -> str:
-    """Try to find a user scheme for the current platform."""
+    "尝试为当前平台查找用户方案。"
     if _PREFERRED_SCHEME_API:
         return _PREFERRED_SCHEME_API("user")
     if is_osx_framework() and not running_under_virtualenv():
@@ -103,7 +103,7 @@ def _infer_user() -> str:
 
 
 def _infer_home() -> str:
-    """Try to find a home for the current platform."""
+    "尝试为当前平台查找 home 方案。"
     if _PREFERRED_SCHEME_API:
         return _PREFERRED_SCHEME_API("home")
     suffixed = f"{os.name}_home"

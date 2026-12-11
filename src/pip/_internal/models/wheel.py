@@ -1,6 +1,4 @@
-"""Represents a wheel file and provides access to the various parts of the
-name that have meaning.
-"""
+"表示一个 wheel 文件，并提供对名称中\n各部分含义的访问。"
 
 from __future__ import annotations
 
@@ -16,7 +14,7 @@ from pip._internal.exceptions import InvalidWheelFilename
 
 
 class Wheel:
-    """A wheel file"""
+    "一个 wheel 文件"
 
     def __init__(self, filename: str) -> None:
         self.filename = filename
@@ -30,7 +28,7 @@ class Wheel:
         self.version = str(_version)
 
     def get_formatted_file_tags(self) -> list[str]:
-        """Return the wheel's tags as a sorted list of strings."""
+        "以排序后的字符串列返回该 wheel 的标签。"
         return sorted(str(tag) for tag in self.file_tags)
 
     def support_index_min(self, tags: list[Tag]) -> int:
@@ -73,8 +71,5 @@ class Wheel:
         )
 
     def supported(self, tags: Iterable[Tag]) -> bool:
-        """Return whether the wheel is compatible with one of the given tags.
-
-        :param tags: the PEP 425 tags to check the wheel against.
-        """
+        "返回该 wheel 是否与给定标签之一兼容。\n\n        :param tags: 用于校验该 wheel 的 PEP 425 标签。\n        "
         return not self.file_tags.isdisjoint(tags)

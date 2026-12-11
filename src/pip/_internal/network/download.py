@@ -1,4 +1,4 @@
-"""Download files with progress indicators."""
+"带进度指示地下载文件。"
 
 from __future__ import annotations
 
@@ -54,10 +54,7 @@ def _get_http_response_size(resp: Response) -> int | None:
 
 
 def _get_http_response_etag_or_last_modified(resp: Response) -> str | None:
-    """
-    Return either the ETag or Last-Modified header (or None if neither exists).
-    The return value can be used in an If-Range header.
-    """
+    "\n    返回 ETag 或 Last-Modified 头部（两者都不存在时返回 None）。\n    返回值可用于 If-Range 头部。\n    "
     return resp.headers.get("etag", resp.headers.get("last-modified"))
 
 
@@ -86,7 +83,7 @@ def _log_download(
     if is_from_cache(resp):
         logger.info("使用缓存 %s", logged_url)
     elif range_start:
-        logger.info("Resuming download %s", logged_url)
+        logger.info("正在续传下载 %s", logged_url)
     else:
         logger.info("正在下载 %s", logged_url)
 
@@ -113,17 +110,12 @@ def _log_download(
 
 
 def sanitize_content_filename(filename: str) -> str:
-    """
-    Sanitize the "filename" value from a Content-Disposition header.
-    """
+    "\n    清理 Content-Disposition 头部中的 “filename” 值。\n"
     return os.path.basename(filename)
 
 
 def parse_content_disposition(content_disposition: str, default_filename: str) -> str:
-    """
-    Parse the "filename" value from a Content-Disposition header, and
-    return the default filename if the result is empty.
-    """
+    "\n    解析 Content-Disposition 头部中的 “filename” 值，\n    若结果为空则返回默认文件名。\n    "
     m = email.message.Message()
     m["content-type"] = content_disposition
     filename = m.get_param("filename")
@@ -135,12 +127,7 @@ def parse_content_disposition(content_disposition: str, default_filename: str) -
 
 
 def _get_http_response_filename(resp: Response, link: Link) -> PathComponent:
-    """Get an ideal filename from the given HTTP response, falling back to
-    the link filename if not provided.
-
-    The result is validated as a single path component, so it can be joined onto
-    a download directory without escaping it.
-    """
+    "从给定的 HTTP 响应中获取一个合适的文件名，若未提供则回退到\n    链接中的文件名。\n\n    结果会被校验为单个路径组件，因此可以直接拼接到下载目录上而无需转义。\n    "
     filename: str = link.filename  # fallback
     # Have a look at the Content-Disposition header for a better guess
     content_disposition = resp.headers.get("content-disposition")
@@ -160,7 +147,7 @@ def _get_http_response_filename(resp: Response, link: Link) -> PathComponent:
 
 @dataclass
 class _FileDownload:
-    """Stores the state of a single link download."""
+    "保存单个链接下载的状态。"
 
     link: Link
     output_file: BinaryIO
@@ -176,7 +163,7 @@ class _FileDownload:
         self.output_file.write(data)
 
     def reset_file(self) -> None:
-        """Delete any saved data and reset progress to zero."""
+        "删除已保存的数据并把进度重置为零。"
         self.output_file.seek(0)
         self.output_file.truncate()
         self.bytes_received = 0
@@ -193,18 +180,18 @@ class Downloader:
         self._resume_retries = session.resume_retries
         assert (
             self._resume_retries >= 0
-        ), "Number of max resume retries must be bigger or equal to zero"
+        ), "最大续传尝试次数必须大于或等于零"
 
     def batch(
         self, links: Iterable[Link], location: str
     ) -> Iterable[tuple[Link, tuple[str, str]]]:
-        """Convenience method to download multiple links."""
+        "便捷方法：下载多个链接。"
         for link in links:
             filepath, content_type = self(link, location)
             yield link, (filepath, content_type)
 
     def __call__(self, link: Link, location: str) -> tuple[str, str]:
-        """Download a link and save it under location."""
+        "下载一个链接并保存到指定位置。"
         resp = self._http_get(link)
         download_size = _get_http_response_size(resp)
 
@@ -226,7 +213,7 @@ class Downloader:
         return filepath, content_type
 
     def _process_response(self, download: _FileDownload, resp: Response) -> None:
-        """Download and save chunks from a response."""
+        "从响应中下载并保存数据块。"
         chunks = _log_download(
             resp,
             download.link,
@@ -242,18 +229,18 @@ class Downloader:
             if download.size is None:
                 raise e
 
-            logger.warning("Connection interrupted while downloading.")
+            logger.warning("下载过程中连接中断。")
 
     def _attempt_resumes_or_redownloads(
         self, download: _FileDownload, first_resp: Response
     ) -> None:
-        """Attempt to resume/restart the download if connection was dropped."""
+        "若连接中断，尝试续传或重启下载。"
 
         while download.reattempts < self._resume_retries and download.is_incomplete():
             assert download.size is not None
             download.reattempts += 1
             logger.warning(
-                "Attempting to resume incomplete download (%s/%s, attempt %d)",
+                "正在尝试续传未完成的下载（%s/%s，第 %d 次尝试）",
                 format_size(download.bytes_received),
                 format_size(download.size),
                 download.reattempts,
@@ -325,14 +312,14 @@ class Downloader:
         # Check if the adapter is the CacheControlAdapter (i.e. caching is enabled)
         if not isinstance(adapter, CacheControlAdapter):
             logger.debug(
-                "Skipping resume download caching: no cache controller for %s", url
+                "跳过续传下载缓存：%s 没有缓存控制器", url
             )
             return
 
         # Check SafeFileCache is being used
         assert isinstance(
             adapter.cache, SafeFileCache
-        ), "separate body cache not in use!"
+        ), "未使用独立的响应体缓存！"
 
         synthetic_request = PreparedRequest()
         synthetic_request.prepare(method="GET", url=url, headers={})
@@ -361,13 +348,13 @@ class Downloader:
             adapter.cache.set_body_from_io(cache_url, f)
 
         logger.debug(
-            "Cached resumed download as complete response for future use: %s", url
+            "已把续传结果按完整响应缓存，供后续使用：%s", url
         )
 
     def _http_get_resume(
         self, download: _FileDownload, should_match: Response
     ) -> Response:
-        """Issue a HTTP range request to resume the download."""
+        "发出 HTTP 范围请求以续传下载。"
         # To better understand the download resumption logic, see the mdn web docs:
         # https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Range_requests
         headers = HEADERS.copy()
@@ -386,7 +373,7 @@ class Downloader:
         except NetworkConnectionError as e:
             assert e.response is not None
             logger.critical(
-                "HTTP error %s while getting %s", e.response.status_code, link
+                "出现 HTTP 错误 %s，获取目标 %s", e.response.status_code, link
             )
             raise
         return resp

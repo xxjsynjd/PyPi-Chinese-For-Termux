@@ -1,1 +1,1 @@
-"""For modules related to installing packages."""
+"用于存放安装包相关模块的包。"

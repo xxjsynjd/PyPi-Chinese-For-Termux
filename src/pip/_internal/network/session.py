@@ -1,6 +1,4 @@
-"""PipSession and supporting code, containing all pip-specific
-network request configuration and behavior.
-"""
+"PipSession 及相关代码，包含全部 pip 特有的\n网络请求配置与行为。\n"
 
 from __future__ import annotations
 
@@ -82,9 +80,7 @@ SECURE_ORIGINS: list[SecureOrigin] = [
 
 @functools.lru_cache(maxsize=1)
 def user_agent() -> str:
-    """
-    Return a string representing the user agent.
-    """
+    "\n    返回表示用户代理的字符串。\n    "
     data: dict[str, Any] = {
         "installer": {"name": "pip", "version": __version__},
         "python": platform.python_version(),
@@ -228,20 +224,17 @@ class LocalFSAdapter(BaseAdapter):
 
 
 class _SSLContextAdapterMixin:
-    """Mixin to add the ``ssl_context`` constructor argument to HTTP adapters.
-
-    The additional argument is forwarded directly to the pool manager. This allows us
-    to dynamically decide what SSL store to use at runtime, which is used to implement
-    the optional ``truststore`` backend.
-    """
+    "向 HTTP 适配器添加 ``ssl_context`` 构造参数的方法混入。\n\n    该额外参数会直接转发给连接池管理器。这使我们能够在运行时\n    动态决定使用哪个 SSL 存储，用于实现可选的 ``truststore`` 后端。\n    "
 
     def __init__(
         self,
         *,
         ssl_context: SSLContext | None = None,
+        use_ssl_context_for_proxy: bool = True,
         **kwargs: Any,
     ) -> None:
         self._ssl_context = ssl_context
+        self._use_ssl_context_for_proxy = use_ssl_context_for_proxy
         super().__init__(**kwargs)
 
     def init_poolmanager(
@@ -265,11 +258,9 @@ class _SSLContextAdapterMixin:
         # context here too. https://github.com/pypa/pip/issues/13288
         if self._ssl_context is not None:
             proxy_kwargs.setdefault("ssl_context", self._ssl_context)
-            # For HTTPS proxies, urllib3 also opens a separate TLS connection
-            # to the proxy itself (before tunnelling to the destination) and
-            # uses "proxy_ssl_context" for that handshake.
-            # https://github.com/pypa/pip/issues/13465
-            proxy_kwargs.setdefault("proxy_ssl_context", self._ssl_context)
+            if self._use_ssl_context_for_proxy:
+                # Leave this unset when urllib3 must apply a custom proxy CA bundle.
+                proxy_kwargs.setdefault("proxy_ssl_context", self._ssl_context)
         return super().proxy_manager_for(proxy, **proxy_kwargs)  # type: ignore[misc]
 
 
@@ -315,13 +306,11 @@ class PipSession(requests.Session):
         trusted_hosts: Sequence[str] = (),
         index_urls: list[str] | None = None,
         ssl_context: SSLContext | None = None,
+        use_ssl_context_for_proxy: bool = True,
         refresh_package: set[str] | None = None,
         **kwargs: Any,
     ) -> None:
-        """
-        :param trusted_hosts: Domains not to emit warnings for when not using
-            HTTPS.
-        """
+        "\n        :param trusted_hosts: 不使用 HTTPS 时不发出警告的域名。\n        "
         super().__init__(*args, **kwargs)
 
         # Namespace the attribute with "pip_" just in case to prevent
@@ -381,13 +370,18 @@ class PipSession(requests.Session):
                 cache=SafeFileCache(cache),
                 max_retries=retries,
                 ssl_context=ssl_context,
+                use_ssl_context_for_proxy=use_ssl_context_for_proxy,
             )
             self._trusted_host_adapter = InsecureCacheControlAdapter(
                 cache=SafeFileCache(cache),
                 max_retries=retries,
             )
         else:
-            secure_adapter = HTTPAdapter(max_retries=retries, ssl_context=ssl_context)
+            secure_adapter = HTTPAdapter(
+                max_retries=retries,
+                ssl_context=ssl_context,
+                use_ssl_context_for_proxy=use_ssl_context_for_proxy,
+            )
             self._trusted_host_adapter = insecure_adapter
 
         self.mount("https://", secure_adapter)
@@ -400,30 +394,22 @@ class PipSession(requests.Session):
             self.add_trusted_host(host, suppress_logging=True)
 
     def update_index_urls(self, new_index_urls: list[str]) -> None:
-        """
-        :param new_index_urls: New index urls to update the authentication
-            handler with.
-        """
+        "\n        :param new_index_urls: 用于更新认证处理器的新索引 url。\n        "
         self.auth.index_urls = new_index_urls
 
     def add_trusted_host(
         self, host: str, source: str | None = None, suppress_logging: bool = False
     ) -> None:
-        """
-        :param host: It is okay to provide a host that has previously been
-            added.
-        :param source: An optional source string, for logging where the host
-            string came from.
-        """
+        "\n        :param host: 可以传入此前已添加过的主机。\n        :param source: 可选的来源字符串，用于记录该主机字符串的来源。\n        "
         if not suppress_logging:
-            msg = f"adding trusted host: {host!r}"
+            msg = f"正在添加可信主机：{host!r}"
             if source is not None:
                 msg += f" (from {source})"
             logger.info(msg)
 
         parsed_host, parsed_port = parse_netloc(host)
         if parsed_host is None:
-            raise ValueError(f"Trusted host URL must include a host part: {host!r}")
+            raise ValueError(f"可信主机 URL 必须包含主机部分：{host!r}")
         if (parsed_host, parsed_port) not in self.pip_trusted_origins:
             self.pip_trusted_origins.append((parsed_host, parsed_port))
 
@@ -501,10 +487,7 @@ class PipSession(requests.Session):
         # will not accept it as a valid location to search. We will however
         # log a warning that we are ignoring it.
         logger.warning(
-            "The repository located at %s is not a trusted or secure host and "
-            "is being ignored. If this repository is available via HTTPS we "
-            "recommend you use HTTPS instead, otherwise you may silence "
-            "this warning and allow it anyway with '--trusted-host %s'.",
+            "位于 %s 的仓库不是可信或安全的主机，已被忽略。若该仓库可通过 HTTPS 访问，建议改用 HTTPS；否则你可以用 '--trusted-host %s' 消除此警告并允许使用它。",
             origin_host,
             origin_host,
         )
@@ -520,8 +503,7 @@ class PipSession(requests.Session):
         scheme = urllib.parse.urlparse(target).scheme
         if scheme and scheme.lower() not in ("http", "https"):
             logger.warning(
-                "Not following redirect from %s to %s: a redirect to a non-http(s)"
-                " location is not allowed.",
+                "不跟随从 %s 到 %s 的重定向：不允许重定向到非 http(s) 地址。",
                 redact_auth_from_url(resp.url),
                 redact_auth_from_url(target),
             )

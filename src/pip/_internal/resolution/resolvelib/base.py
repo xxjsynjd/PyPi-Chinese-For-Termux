@@ -85,31 +85,22 @@ class Constraint:
 class Requirement:
     @property
     def project_name(self) -> NormalizedName:
-        """The "project name" of a requirement.
-
-        This is different from ``name`` if this requirement contains extras,
-        in which case ``name`` would contain the ``[...]`` part, while this
-        refers to the name of the project.
-        """
-        raise NotImplementedError("Subclass should override")
+        "依赖要求的“项目名”。\n\n        若该依赖要求包含附加项，则与 ``name`` 不同：此时 ``name`` 会包含\n        ``[...]`` 部分，而本属性指项目本身的名称。\n        "
+        raise NotImplementedError("子类应覆盖此属性")
 
     @property
     def name(self) -> str:
-        """The name identifying this requirement in the resolver.
-
-        This is different from ``project_name`` if this requirement contains
-        extras, where ``project_name`` would not contain the ``[...]`` part.
-        """
-        raise NotImplementedError("Subclass should override")
+        "在解析器中标识该依赖要求的名称。\n\n        若该依赖要求包含附加项，则与 ``project_name`` 不同：此时\n        ``project_name`` 不含 ``[...]`` 部分。\n        "
+        raise NotImplementedError("子类应覆盖此属性")
 
     def is_satisfied_by(self, candidate: Candidate) -> bool:
         return False
 
     def get_candidate_lookup(self) -> CandidateLookup:
-        raise NotImplementedError("Subclass should override")
+        raise NotImplementedError("子类应覆盖此属性")
 
     def format_for_error(self) -> str:
-        raise NotImplementedError("Subclass should override")
+        raise NotImplementedError("子类应覆盖此属性")
 
 
 def _match_link(link: Link, candidate: Candidate) -> bool:
@@ -121,44 +112,35 @@ def _match_link(link: Link, candidate: Candidate) -> bool:
 class Candidate:
     @property
     def project_name(self) -> NormalizedName:
-        """The "project name" of the candidate.
-
-        This is different from ``name`` if this candidate contains extras,
-        in which case ``name`` would contain the ``[...]`` part, while this
-        refers to the name of the project.
-        """
-        raise NotImplementedError("Override in subclass")
+        "候选的“项目名”。\n\n        若该候选包含附加项，则与 ``name`` 不同：此时 ``name`` 会包含\n        ``[...]`` 部分，而本属性指项目本身的名称。\n        "
+        raise NotImplementedError("请在子类中覆盖")
 
     @property
     def name(self) -> str:
-        """The name identifying this candidate in the resolver.
-
-        This is different from ``project_name`` if this candidate contains
-        extras, where ``project_name`` would not contain the ``[...]`` part.
-        """
-        raise NotImplementedError("Override in subclass")
+        "在解析器中标识该候选的名称。\n\n        若该候选包含附加项，则与 ``project_name`` 不同：此时\n        ``project_name`` 不含 ``[...]`` 部分。\n        "
+        raise NotImplementedError("请在子类中覆盖")
 
     @property
     def version(self) -> Version:
-        raise NotImplementedError("Override in subclass")
+        raise NotImplementedError("请在子类中覆盖")
 
     @property
     def is_installed(self) -> bool:
-        raise NotImplementedError("Override in subclass")
+        raise NotImplementedError("请在子类中覆盖")
 
     @property
     def is_editable(self) -> bool:
-        raise NotImplementedError("Override in subclass")
+        raise NotImplementedError("请在子类中覆盖")
 
     @property
     def source_link(self) -> Link | None:
-        raise NotImplementedError("Override in subclass")
+        raise NotImplementedError("请在子类中覆盖")
 
     def iter_dependencies(self, with_requires: bool) -> Iterable[Requirement | None]:
-        raise NotImplementedError("Override in subclass")
+        raise NotImplementedError("请在子类中覆盖")
 
     def get_install_requirement(self) -> InstallRequirement | None:
-        raise NotImplementedError("Override in subclass")
+        raise NotImplementedError("请在子类中覆盖")
 
     def format_for_error(self) -> str:
-        raise NotImplementedError("Subclass should override")
+        raise NotImplementedError("子类应覆盖此属性")

@@ -31,7 +31,7 @@ def _validate_requirements(
     requirements: list[InstallRequirement],
 ) -> Generator[tuple[str, InstallRequirement], None, None]:
     for req in requirements:
-        assert req.name, f"invalid to-be-installed requirement: {req}"
+        assert req.name, f"无效的待安装依赖要求：{req}"
         yield req.name, req
 
 
@@ -46,16 +46,12 @@ def install_given_reqs(
     progress_bar: BarType,
     script_executable: str | None = None,
 ) -> list[InstallationResult]:
-    """
-    Install everything in the given list.
-
-    (to be called after having downloaded and unpacked the packages)
-    """
+    "\n    安装给定列表中的所有内容。\n\n    （在下载并解包这些包之后调用）\n    "
     to_install = collections.OrderedDict(_validate_requirements(requirements))
 
     if to_install:
         logger.info(
-            "正在安装收集的包: %s",
+            "正在安装已收集的包：%s",
             ", ".join(to_install.keys()),
         )
 
@@ -74,8 +70,9 @@ def install_given_reqs(
         for requirement in items:
             req_name = requirement.name
             assert req_name is not None
+
             if requirement.should_reinstall:
-                logger.info("尝试卸载: %s", req_name)
+                logger.info("正在尝试卸载：%s", req_name)
                 with indent_log():
                     uninstalled_pathset = requirement.uninstall(auto_confirm=True)
             else:
@@ -90,6 +87,9 @@ def install_given_reqs(
                     use_user_site=use_user_site,
                     pycompile=pycompile,
                     script_executable=script_executable,
+                    rollback_on_error=bool(
+                        uninstalled_pathset and uninstalled_pathset.can_rollback
+                    ),
                 )
             except Exception:
                 # if install did not succeed, rollback previous uninstall

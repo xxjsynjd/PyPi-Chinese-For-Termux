@@ -51,7 +51,7 @@ class ExplicitRequirement(Requirement):
 
 class SpecifierRequirement(Requirement):
     def __init__(self, ireq: InstallRequirement) -> None:
-        assert ireq.link is None, "This is a link, not a specifier"
+        assert ireq.link is None, "这是链接，不是版本说明符"
         self._ireq = ireq
         self._equal_cache: str | None = None
         self._hash: int | None = None
@@ -85,7 +85,7 @@ class SpecifierRequirement(Requirement):
 
     @property
     def project_name(self) -> NormalizedName:
-        assert self._ireq.req, "Specifier-backed ireq is always PEP 508"
+        assert self._ireq.req, "以版本说明符为基础的 ireq 始终是 PEP 508 形式"
         return canonicalize_name(self._ireq.req.name)
 
     @property
@@ -110,25 +110,21 @@ class SpecifierRequirement(Requirement):
 
     def is_satisfied_by(self, candidate: Candidate) -> bool:
         assert candidate.name == self.name, (
-            f"Internal issue: Candidate is not for this requirement "
-            f"{candidate.name} vs {self.name}"
+            f"内部问题：该候选不是用于此依赖要求的 {candidate.name} vs {self.name}"
         )
         # We can safely always allow prereleases here since PackageFinder
         # already implements the prerelease logic, and would have filtered out
         # prerelease candidates if the user does not expect them.
-        assert self._ireq.req, "Specifier-backed ireq is always PEP 508"
+        assert self._ireq.req, "以版本说明符为基础的 ireq 始终是 PEP 508 形式"
         spec = self._ireq.req.specifier
         return spec.contains(candidate.version, prereleases=True)
 
 
 class SpecifierWithoutExtrasRequirement(SpecifierRequirement):
-    """
-    Requirement backed by an install requirement on a base package.
-    Trims extras from its install requirement if there are any.
-    """
+    "\n    以基础包上的安装依赖要求为支撑的依赖要求。\n    若其安装依赖要求带有附加项，则将其裁剪掉。\n    "
 
     def __init__(self, ireq: InstallRequirement) -> None:
-        assert ireq.link is None, "This is a link, not a specifier"
+        assert ireq.link is None, "这是链接，不是版本说明符"
         self._ireq = install_req_drop_extras(ireq)
         self._equal_cache: str | None = None
         self._hash: int | None = None
@@ -156,7 +152,7 @@ class SpecifierWithoutExtrasRequirement(SpecifierRequirement):
 
 
 class RequiresPythonRequirement(Requirement):
-    """A requirement representing Requires-Python metadata."""
+    "表示 Requires-Python 元数据的依赖要求。"
 
     def __init__(self, specifier: SpecifierSet, match: Candidate) -> None:
         self.specifier = specifier
@@ -206,7 +202,7 @@ class RequiresPythonRequirement(Requirement):
         return self._candidate_lookup
 
     def is_satisfied_by(self, candidate: Candidate) -> bool:
-        assert candidate.name == self._candidate.name, "Not Python candidate"
+        assert candidate.name == self._candidate.name, "不是 Python 候选"
         # We can safely always allow prereleases here since PackageFinder
         # already implements the prerelease logic, and would have filtered out
         # prerelease candidates if the user does not expect them.
@@ -214,7 +210,7 @@ class RequiresPythonRequirement(Requirement):
 
 
 class UnsatisfiableRequirement(Requirement):
-    """A requirement that cannot be satisfied."""
+    "无法被满足的依赖要求。"
 
     def __init__(self, name: NormalizedName) -> None:
         self._name = name

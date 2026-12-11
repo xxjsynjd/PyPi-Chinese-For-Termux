@@ -48,7 +48,7 @@ from pip._internal.utils.misc import (
     redact_auth_from_requirement,
     redact_auth_from_url,
 )
-from pip._internal.utils.packaging import get_requirement
+from pip._internal.utils.packaging import get_requirement, requirement_without_marker
 from pip._internal.utils.subprocess import runner_with_spinner_message
 from pip._internal.utils.temp_dir import TempDirectory, TempDirectoryKind
 from pip._internal.utils.unpacking import unpack_file
@@ -59,11 +59,7 @@ logger = logging.getLogger(__name__)
 
 
 class InstallRequirement:
-    """
-    Represents something that may be installed later on, may have information
-    about where to fetch the relevant requirement and also contains logic for
-    installing the said requirement.
-    """
+    "\n    表示稍后可能被安装的对象，可能包含有关从何处获取相应依赖要求的信息，\n    也包含安装该依赖要求的逻辑。\n    "
 
     def __init__(
         self,
@@ -183,8 +179,16 @@ class InstallRequirement:
         self._archive_source: Path | None = None
 
     def __str__(self) -> str:
+        return self._format()
+
+    def format_without_marker(self) -> str:
+        "类似 ``str(self)``，但不含依赖要求的环境标记。\n\n        用于错误消息，因为 ``extra == \"foo\"`` 这类标记会造成干扰。\n        ``self.req`` 与 ``self.markers`` 不会被修改。\n        "
+        return self._format(include_marker=False)
+
+    def _format(self, include_marker: bool = True) -> str:
         if self.req:
-            s = redact_auth_from_requirement(self.req)
+            req = self.req if include_marker else requirement_without_marker(self.req)
+            s = redact_auth_from_requirement(req)
             if self.link:
                 s += f" from {redact_auth_from_url(self.link.url)}"
         elif self.link:
@@ -213,12 +217,12 @@ class InstallRequirement:
         )
 
     def format_debug(self) -> str:
-        """An un-tested helper for getting state, for debugging."""
+        "用于调试的、未经过测试的状态获取辅助函数。"
         attributes = vars(self)
         names = sorted(attributes)
 
         state = (f"{attr}={attributes[attr]!r}" for attr in sorted(names))
-        return "<{name} object: {{{state}}}>".format(
+        return "<{name} 对象：{{{state}}}>".format(
             name=self.__class__.__name__,
             state=", ".join(state),
         )
@@ -236,7 +240,7 @@ class InstallRequirement:
         assert isinstance(self.pep517_backend, ConfiguredBuildBackendHookCaller)
         with self.build_env:
             runner = runner_with_spinner_message(
-                "Checking if build backend supports build_editable"
+                "正在检查构建后端是否支持 build_editable"
             )
             with self.pep517_backend.subprocess_runner(runner):
                 return self.pep517_backend.supports_feature("build_editable")
@@ -248,28 +252,25 @@ class InstallRequirement:
 
     @property
     def is_direct(self) -> bool:
-        """Whether this requirement was specified as a direct URL."""
+        "该依赖要求是否以直接 URL 形式指定。"
         return self.original_link is not None
 
     @property
     def source_link(self) -> Link | None:
-        """The link selected before wheel-cache substitution."""
+        "在替换为 wheel 缓存之前选定的链接。"
         return self._source_link
 
     def set_source_link(self, link: Link) -> None:
-        """Record the selected source link, rejecting later changes."""
+        "记录选定的源码链接，并拒绝后续更改。"
         if self._source_link is None:
             self._source_link = link
             return
         if self._source_link != link:
-            raise InstallationError(f"Cannot change the source link for {self}.")
+            raise InstallationError(f"无法更改以下对象的源码链接：{self}.")
 
     @property
     def is_pinned(self) -> bool:
-        """Return whether I am pinned to an exact version.
-
-        For example, some-package==1.2 is pinned; some-package>1.2 is not.
-        """
+        "返回我是否被固定到确切版本。\n\n        例如 some-package==1.2 是固定的；some-package>1.2 不是。\n        "
         assert self.req is not None
         specifiers = self.req.specifier
         return len(specifiers) == 1 and next(iter(specifiers)).operator in {"==", "==="}
@@ -288,12 +289,7 @@ class InstallRequirement:
 
     @property
     def has_hash_options(self) -> bool:
-        """Return whether any known-good hashes are specified as options.
-
-        These activate --require-hashes mode; hashes specified as part of a
-        URL do not.
-
-        """
+        "返回是否以选项形式指定了任何已知正确的哈希值。\n\n        这些哈希值会启用 --require-hashes 模式；作为 URL 一部分指定的\n        哈希值则不会。\n\n        "
         return bool(self.hash_options)
 
     def hashes(self, trust_internet: bool = True) -> Hashes:
@@ -324,7 +320,7 @@ class InstallRequirement:
         return Hashes(good_hashes)
 
     def from_path(self) -> str | None:
-        """Format a nice indicator to show where this "comes from" """
+        "格式化一个便于显示的指示器，说明它“来自”何处 "
         if self.req is None:
             return None
         s = str(self.req)
@@ -368,7 +364,7 @@ class InstallRequirement:
         # FIXME: Is there a better place to create the build_dir? (hg and bzr
         # need this)
         if not os.path.exists(build_dir):
-            logger.debug("Creating directory %s", build_dir)
+            logger.debug("正在创建目录 %s", build_dir)
             os.makedirs(build_dir)
         actual_build_dir = os.path.join(build_dir, dir_name)
         # `None` indicates that we respect the globally-configured deletion
@@ -382,7 +378,7 @@ class InstallRequirement:
         ).path
 
     def _set_requirement(self) -> None:
-        """Set requirement after generating metadata."""
+        "在生成元数据之后设置依赖要求。"
         assert self.req is None
         assert self.metadata is not None
         assert self.source_dir is not None
@@ -412,9 +408,7 @@ class InstallRequirement:
 
         # If we're here, there's a mismatch. Log a warning about it.
         logger.warning(
-            "Generating metadata for package %s "
-            "produced metadata for project name %s. Fix your "
-            "#egg=%s fragments.",
+            "为包 %s 生成的元数据对应的项目名为 %s。请修正你的 #egg=%s 片段。",
             self.name,
             metadata_name,
             self.name,
@@ -422,10 +416,7 @@ class InstallRequirement:
         self.req = get_requirement(metadata_name)
 
     def check_if_exists(self, use_user_site: bool) -> None:
-        """Find an installed distribution that satisfies or conflicts
-        with this requirement, and set self.satisfied_by or
-        self.should_reinstall appropriately.
-        """
+        "查找满足或与该依赖要求冲突的已安装分发，\n        并相应地设置 self.satisfied_by 或\n        self.should_reinstall。\n        "
         if self.req is None:
             return
         existing_dist = get_default_environment().get_distribution(self.req.name)
@@ -443,9 +434,7 @@ class InstallRequirement:
                     self.should_reinstall = True
                 elif running_under_virtualenv() and existing_dist.in_site_packages:
                     raise InstallationError(
-                        f"Will not install to the user site because it will "
-                        f"lack sys.path precedence to {existing_dist.raw_name} "
-                        f"in {existing_dist.location}"
+                        f"不会安装到用户 site，因为它将在 sys.path 优先级上低于 {existing_dist.raw_name} in {existing_dist.location}"
                     )
             else:
                 self.should_reinstall = True
@@ -474,29 +463,25 @@ class InstallRequirement:
     # Things valid for sdists
     @property
     def unpacked_source_directory(self) -> str:
-        assert self.source_dir, f"No source dir for {self}"
+        assert self.source_dir, f"以下对象没有源码目录：{self}"
         return os.path.join(
             self.source_dir, self.link and self.link.subdirectory_fragment or ""
         )
 
     @property
     def setup_py_path(self) -> str:
-        assert self.source_dir, f"No source dir for {self}"
+        assert self.source_dir, f"以下对象没有源码目录：{self}"
         setup_py = os.path.join(self.unpacked_source_directory, "setup.py")
 
         return setup_py
 
     @property
     def pyproject_toml_path(self) -> str:
-        assert self.source_dir, f"No source dir for {self}"
+        assert self.source_dir, f"以下对象没有源码目录：{self}"
         return make_pyproject_path(self.unpacked_source_directory)
 
     def load_pyproject_toml(self) -> None:
-        """Load the pyproject.toml file.
-
-        After calling this routine, all of the attributes related to PEP 517
-        processing for this requirement have been set.
-        """
+        "加载 pyproject.toml 文件。\n\n        调用此例程后，该依赖要求与 PEP 517 处理相关的所有属性\n        都已设置完毕。\n        "
         pyproject_toml_data = load_pyproject_toml(
             self.pyproject_toml_path, self.setup_py_path, str(self)
         )
@@ -508,11 +493,7 @@ class InstallRequirement:
         self._pep517_backend_path = backend_path
 
     def configure_backend(self, python_executable: str) -> None:
-        """Set up the build backend hook caller.
-
-        This is done separately after pyproject.toml loading as the backend
-        need to be called with the build environment's Python executable,
-        which can vary."""
+        "设置构建后端钩子调用器。\n\n        这在加载 pyproject.toml 之后单独进行，因为调用构建后端时\n        需要使用构建环境的 Python 可执行文件，而它可能各不相同。"
         self.pep517_backend = ConfiguredBuildBackendHookCaller(
             self,
             self.unpacked_source_directory,
@@ -527,25 +508,15 @@ class InstallRequirement:
         )
 
     def editable_sanity_check(self) -> None:
-        """Check that an editable requirement if valid for use with PEP 517/518.
-
-        This verifies that an editable has a build backend that supports PEP 660.
-        """
+        "检查可编辑依赖要求是否可用于 PEP 517/518。\n\n        这会验证可编辑安装的构建后端是否支持 PEP 660。\n        "
         if self.editable and not self.supports_pyproject_editable:
             raise InstallationError(
-                f"Project {self} uses a build backend "
-                f"that is missing the 'build_editable' hook, so "
-                f"it cannot be installed in editable mode. "
-                f"Consider using a build backend that supports PEP 660."
+                f"Project {self} 使用的构建后端缺少 'build_editable' 钩子，因此无法以可编辑模式安装。请考虑使用支持 PEP 660 的构建后端。"
             )
 
     def prepare_metadata(self, allow_editables: bool) -> None:
-        """Ensure that project metadata is available.
-
-        Under PEP 517 and PEP 660, call the backend hook to prepare the metadata.
-        Under legacy processing, call setup.py egg-info.
-        """
-        assert self.source_dir, f"No source dir for {self}"
+        "确保项目元数据可用。\n\n        在 PEP 517 与 PEP 660 下，调用构建后端钩子来准备元数据。\n        在旧版处理流程下，调用 setup.py egg-info。\n        "
+        assert self.source_dir, f"以下对象没有源码目录：{self}"
         details = self.name or f"from {self.link}"
 
         assert self.pep517_backend is not None
@@ -592,22 +563,21 @@ class InstallRequirement:
                 canonicalize_name(self.req.name),
             )
         raise AssertionError(
-            f"InstallRequirement {self} has no metadata directory and no wheel: "
-            f"can't make a distribution."
+            f"InstallRequirement {self} 既没有元数据目录也没有 wheel：无法构造分发。"
         )
 
     def assert_source_matches_version(self) -> None:
-        assert self.source_dir, f"No source dir for {self}"
+        assert self.source_dir, f"以下对象没有源码目录：{self}"
         version = self.metadata["version"]
         if self.req and self.req.specifier and version not in self.req.specifier:
             logger.warning(
-                "Requested %s, but installing version %s",
+                "请求的是 %s，但实际安装的是版本 %s",
                 self,
                 version,
             )
         else:
             logger.debug(
-                "Source in %s has version %s, which satisfies requirement %s",
+                "%s 中的源码版本为 %s，满足依赖要求 %s",
                 display_path(self.source_dir),
                 version,
                 self,
@@ -641,7 +611,7 @@ class InstallRequirement:
         self._archive_source = archive_source
 
     def ensure_pristine_source_checkout(self) -> None:
-        """Ensure the source directory has not yet been built in."""
+        "确保源码目录尚未被构建过。"
         assert self.source_dir is not None
         if self._archive_source is not None:
             unpack_file(str(self._archive_source), self.source_dir)
@@ -650,18 +620,14 @@ class InstallRequirement:
             # version inconsistencies are logged later, but do not fail
             # the installation.
             raise PreviousBuildDirError(
-                f"pip can't proceed with requirements '{self}' due to a "
-                f"pre-existing build directory ({self.source_dir}). This is likely "
-                "due to a previous installation that failed . pip is "
-                "being responsible and not assuming it can delete this. "
-                "Please delete it and try again."
+                f"pip 无法处理依赖要求 '{self}'，因为已存在构建目录（{self.source_dir}）。这很可能是此前安装失败所致。pip 会负责任地处理，不会擅自删除该目录。请手动删除后重试。"
             )
 
     # For editable installations
     def update_editable(self) -> None:
         if not self.link:
             logger.debug(
-                "Cannot update repository at %s; repository location is unknown",
+                "无法更新 %s 处的仓库；仓库位置未知",
                 self.source_dir,
             )
             return
@@ -673,7 +639,7 @@ class InstallRequirement:
         vcs_backend = vcs.get_backend_for_scheme(self.link.scheme)
         # Editable requirements are validated in Requirement constructors.
         # So here, if it's neither a path nor a valid VCS URL, it's a bug.
-        assert vcs_backend, f"Unsupported VCS URL {self.link.url}"
+        assert vcs_backend, f"不支持的 VCS URL {self.link.url}"
         hidden_url = hide_url(self.link.url)
         vcs_backend.obtain(self.source_dir, url=hidden_url, verbosity=0)
 
@@ -696,9 +662,9 @@ class InstallRequirement:
         assert self.req
         dist = get_default_environment().get_distribution(self.req.name)
         if not dist:
-            logger.warning("Skipping %s as it is not installed.", self.name)
+            logger.warning("由于 %s 未安装，跳过它。", self.name)
             return None
-        logger.info("发现已存在安装： %s", dist)
+        logger.info("找到已存在的安装：%s", dist)
 
         uninstalled_pathset = UninstallPathSet.from_dist(dist)
         uninstalled_pathset.remove(auto_confirm, verbose)
@@ -708,7 +674,7 @@ class InstallRequirement:
         def _clean_zip_name(name: str, prefix: str) -> str:
             assert name.startswith(
                 prefix + os.path.sep
-            ), f"name {name!r} doesn't start with prefix {prefix!r}"
+            ), f"name {name!r} 不以该前缀开头：{prefix!r}"
             name = name[len(prefix) + 1 :]
             name = name.replace(os.path.sep, "/")
             return name
@@ -719,10 +685,7 @@ class InstallRequirement:
         return self.req.name + "/" + name
 
     def archive(self, build_dir: str | None) -> None:
-        """Saves archive to provided build_dir.
-
-        Used for saving downloaded VCS requirements as part of `pip download`.
-        """
+        "把归档文件保存到提供的 build_dir。\n\n        用于 `pip download` 时保存已下载的 VCS 依赖要求。\n        "
         assert self.source_dir
         if build_dir is None:
             return
@@ -733,19 +696,18 @@ class InstallRequirement:
 
         if os.path.exists(archive_path):
             response = ask_path_exists(
-                f"The file {display_path(archive_path)} exists. (i)gnore, (w)ipe, "
-                "(b)ackup, (a)bort ",
+                f"The file {display_path(archive_path)} 已存在。(i)gnore 忽略、(w)ipe 清空、(b)ackup 备份、(a)bort 中止 ",
                 ("i", "w", "b", "a"),
             )
             if response == "i":
                 create_archive = False
             elif response == "w":
-                logger.warning("Deleting %s", display_path(archive_path))
+                logger.warning("正在删除 %s", display_path(archive_path))
                 os.remove(archive_path)
             elif response == "b":
                 dest_file = backup_dir(archive_path)
                 logger.warning(
-                    "Backing up %s to %s",
+                    "正在把 %s 备份到 %s",
                     display_path(archive_path),
                     display_path(dest_file),
                 )
@@ -794,6 +756,8 @@ class InstallRequirement:
         use_user_site: bool = False,
         pycompile: bool = True,
         script_executable: str | None = None,
+        *,
+        rollback_on_error: bool = False,
     ) -> None:
         # Lazy import to avoid transitively importing `_vendor.distlib.compat`
         # which in turn imports `urllib.request` which is slow.
@@ -825,6 +789,7 @@ class InstallRequirement:
             direct_url=self.download_info if self.is_direct else None,
             requested=self.user_supplied,
             script_executable=script_executable,
+            rollback_on_error=rollback_on_error,
         )
         self.install_succeeded = True
 
@@ -833,22 +798,18 @@ def check_invalid_constraint_type(req: InstallRequirement) -> str:
     # Check for unsupported forms
     problem = ""
     if not req.name:
-        problem = "Unnamed requirements are not allowed as constraints"
+        problem = "约束中不允许使用未命名的依赖要求"
     elif req.editable:
-        problem = "Editable requirements are not allowed as constraints"
+        problem = "约束中不允许使用可编辑依赖要求"
     elif req.extras:
-        problem = "Constraints cannot have extras"
+        problem = "约束不能带附加项"
 
     if problem:
         deprecated(
             reason=(
-                "Constraints are only allowed to take the form of a package "
-                "name and a version specifier. Other forms were originally "
-                "permitted as an accident of the implementation, but were "
-                "undocumented. The new implementation of the resolver no "
-                "longer supports these forms."
+                "约束只允许采用“包名 + 版本说明符”的形式。其他形式起初只是因为实现上的疏忽而被允许，并且从未写入文档。新版解析器实现不再支持这些形式。"
             ),
-            replacement="replacing the constraint with a requirement",
+            replacement="把该约束替换为依赖要求",
             # No plan yet for when the new resolver becomes default
             gone_in=None,
             issue=8210,

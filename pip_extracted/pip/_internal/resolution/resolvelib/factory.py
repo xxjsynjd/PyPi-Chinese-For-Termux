@@ -46,7 +46,7 @@ from pip._internal.req.req_install import (
 from pip._internal.resolution.base import InstallRequirementProvider
 from pip._internal.utils.compatibility_tags import get_supported
 from pip._internal.utils.hashes import Hashes
-from pip._internal.utils.packaging import get_requirement
+from pip._internal.utils.packaging import get_requirement, requirement_without_marker
 from pip._internal.utils.virtualenv import running_under_virtualenv
 
 from .base import Candidate, Constraint, Requirement
@@ -137,7 +137,7 @@ class Factory:
         wheel = Wheel(link.filename)
         if wheel.supported(self._finder.target_python.get_unsorted_tags()):
             return
-        msg = f"{link.filename} is not a supported wheel on this platform."
+        msg = f"{link.filename} 不是该平台支持的 wheel。"
         raise UnsupportedWheel(msg)
 
     def _make_extras_candidate(
@@ -212,7 +212,7 @@ class Factory:
                     )
                 except (MetadataInconsistent, MetadataInvalid) as e:
                     logger.info(
-                        "Discarding [blue underline]%s[/]: [yellow]%s[reset]",
+                        "丢弃 [blue underline]%s[/]：[yellow]%s[reset]",
                         escape(str(link)),
                         escape(str(e)),
                         extra={"markup": True},
@@ -233,7 +233,7 @@ class Factory:
                     )
                 except MetadataInconsistent as e:
                     logger.info(
-                        "Discarding [blue underline]%s[/]: [yellow]%s[reset]",
+                        "丢弃 [blue underline]%s[/]：[yellow]%s[reset]",
                         escape(str(link)),
                         escape(str(e)),
                         extra={"markup": True},
@@ -259,7 +259,7 @@ class Factory:
         # all of them.
         # Hopefully the Project model can correct this mismatch in the future.
         template = ireqs[0]
-        assert template.req, "Candidates found on index must be PEP 508"
+        assert template.req, "在索引中找到的候选必须是 PEP 508 形式"
         if (
             constraint_hash_options
             and not template.hash_options
@@ -274,13 +274,13 @@ class Factory:
 
         extras: frozenset[str] = frozenset()
         for ireq in ireqs:
-            assert ireq.req, "Candidates found on index must be PEP 508"
+            assert ireq.req, "在索引中找到的候选必须是 PEP 508 形式"
             specifier &= ireq.req.specifier
             hashes &= ireq.hashes(trust_internet=False)
             extras |= frozenset(ireq.extras)
 
         def _get_installed_candidate() -> Candidate | None:
-            """Get the candidate for the currently-installed version."""
+            "获取当前已安装版本对应的候选。"
             # If --force-reinstall is set, we want the version from the index
             # instead, so we "pretend" there is nothing installed.
             if self._force_reinstall:
@@ -374,7 +374,7 @@ class Factory:
             # We've stripped extras from the identifier, and should always
             # get a BaseCandidate here, unless there's a bug elsewhere.
             base_cand = as_base_candidate(lookup_cand)
-            assert base_cand is not None, "no extras here"
+            assert base_cand is not None, "此处无附加项"
             yield self._make_extras_candidate(base_cand, extras)
 
     def _iter_candidates_from_constraints(
@@ -383,11 +383,7 @@ class Factory:
         constraint: Constraint,
         template: InstallRequirement,
     ) -> Iterator[Candidate]:
-        """Produce explicit candidates from constraints.
-
-        This creates "fake" InstallRequirement objects that are basically clones
-        of what "should" be the template, but with original_link set to link.
-        """
+        "根据约束生成显式候选。\n\n        这会创建“伪” InstallRequirement 对象，它们基本上是“本应如此”的模板的\n        副本，只是把 original_link 设为相应链接。\n        "
         extras: frozenset[str] = frozenset()
         base_identifier = identifier
         with contextlib.suppress(InvalidRequirement):
@@ -502,7 +498,7 @@ class Factory:
         """
         if not ireq.match_markers(requested_extras):
             logger.info(
-                "Ignoring %s: markers '%s' don't match your environment",
+                "忽略 %s：标记 '%s' 与你的环境不匹配",
                 ireq.name,
                 ireq.markers,
             )
@@ -553,7 +549,7 @@ class Factory:
                     raise InstallationError(problem)
                 if not ireq.match_markers():
                     continue
-                assert ireq.name, "Constraint must be named"
+                assert ireq.name, "约束必须具名"
                 name = canonicalize_name(ireq.name)
                 if name in collected.constraints:
                     collected.constraints[name] &= ireq
@@ -656,8 +652,7 @@ class Factory:
         # in virtual environments, so we error out.
         if running_under_virtualenv() and dist.in_site_packages:
             message = (
-                f"Will not install to the user site because it will lack "
-                f"sys.path precedence to {dist.raw_name} in {dist.location}"
+                f"不会安装到用户 site，因为它将在 sys.path 优先级上低于 {dist.raw_name} in {dist.location}"
             )
             raise InstallationError(message)
         return None
@@ -665,33 +660,33 @@ class Factory:
     def _report_requires_python_error(
         self, causes: Sequence[ConflictCause]
     ) -> UnsupportedPythonVersion:
-        assert causes, "Requires-Python error reported with no cause"
+        assert causes, "报告了 Requires-Python 错误但没有原因"
 
         version = self._python_candidate.version
 
         if len(causes) == 1:
             specifier = str(causes[0].requirement.specifier)
             message = (
-                f"Package {causes[0].parent.name!r} requires a different "
-                f"Python: {version} not in {specifier!r}"
+                f"Package {causes[0].parent.name!r} 需要另一个 Python 版本：{version} not in {specifier!r}"
             )
             return UnsupportedPythonVersion(message)
 
-        message = f"Packages require a different Python. {version} not in:"
+        message = f"这些包需要另一个 Python 版本。{version} not in:"
         for cause in causes:
             package = cause.parent.format_for_error()
             specifier = str(cause.requirement.specifier)
-            message += f"\n{specifier!r} (required by {package})"
+            message += f"\n{specifier!r}（由以下要求：{package})"
         return UnsupportedPythonVersion(message)
 
     def _report_single_requirement_conflict(
         self, req: Requirement, parent: Candidate | None
     ) -> DistributionNotFound:
-        if parent is None:
-            req_disp = str(req)
+        _, ireq = req.get_candidate_lookup()
+        if ireq is not None and ireq.req is not None:
+            req_str = str(requirement_without_marker(ireq.req))
         else:
-            req_disp = f"{req} (from {parent.name})"
-
+            req_str = str(req)
+        req_disp = req_str if parent is None else f"{req_str} (from {parent.name})"
         cands = self._finder.find_all_candidates(req.project_name)
         skipped_by_requires_python = self._finder.requires_python_skipped_reasons()
 
@@ -711,13 +706,12 @@ class Factory:
             # Saying "version X is yanked" isn't entirely accurate.
             # https://github.com/pypa/pip/issues/11745#issuecomment-1402805842
             logger.critical(
-                "Ignored the following yanked versions: %s",
+                "已忽略以下被撤回的版本：%s",
                 ", ".join(yanked_versions) or "none",
             )
         if skipped_by_requires_python:
             logger.critical(
-                "Ignored the following versions that require a different python "
-                "version: %s",
+                "已忽略以下要求另一个 Python 版本的版本：%s",
                 "; ".join(skipped_by_requires_python) or "none",
             )
 
@@ -737,40 +731,31 @@ class Factory:
             # message in this case.
             if cands[0].version.is_prerelease and allows_pre is False:
                 logger.critical(
-                    "A pre-release version %s is specified in a provided lock file "
-                    "for %s but only final versions are allowed",
+                    "提供的锁文件中指定了预发布版本 %s（对应 %s），但此处只允许正式版",
                     cands[0].version,
                     cands[0].name,
                 )
             else:
                 logger.critical(
-                    "The requirement %s is not compatible with "
-                    "version %s specified in a provided lock file",
+                    "依赖要求 %s 与提供的锁文件中指定的版本 %s 不兼容",
                     req_disp,
                     ", ".join(versions),
                 )
         else:
             logger.critical(
-                "Could not find a %s that satisfies the requirement %s "
-                "(from versions: %s)",
+                "%s：找不到满足依赖要求 %s 的候选（可选版本：%s）",
                 version_type,
                 req_disp,
                 ", ".join(versions) or "none",
             )
         if str(req) == "requirements.txt":
             logger.info(
-                "HINT: You are attempting to install a package literally "
-                'named "requirements.txt" (which cannot exist). Consider '
-                "using the '-r' flag to install the packages listed in "
-                "requirements.txt"
+                "提示：你正在尝试安装名为 \"requirements.txt\" 的包（该包并不存在）。可以考虑使用 '-r' 标志来安装 requirements.txt 中列出的包"
             )
-
-        return DistributionNotFound(f"No matching distribution found for {req}")
+        return DistributionNotFound(f"未找到匹配的分发包：{req_disp}")
 
     def _has_any_candidates(self, project_name: str) -> bool:
-        """
-        Check if there are any candidates available for the project name.
-        """
+        "\n        检查该包名下是否存在任何可用候选。\n        "
         return any(
             self.find_candidates(
                 project_name,
@@ -787,7 +772,7 @@ class Factory:
         e: ResolutionImpossible[Requirement, Candidate],
         constraints: dict[str, Constraint],
     ) -> InstallationError:
-        assert e.causes, "Installation error reported with no cause"
+        assert e.causes, "报告了安装错误但没有原因"
 
         # If one of the things we can't solve is "we need Python X.Y",
         # that is what we report.
@@ -844,14 +829,13 @@ class Factory:
         if triggers:
             info = text_join(sorted(triggers))
         else:
-            info = "the requested packages"
+            info = "所请求的包"
 
         msg = (
-            f"Cannot install {info} because these package versions "
-            "have conflicting dependencies."
+            f"无法安装 {info}，因为这些包版本的依赖相互冲突。"
         )
         logger.critical(msg)
-        msg = "\nThe conflict is caused by:"
+        msg = "\n冲突由以下内容引起："
 
         relevant_constraints = set()
         for req, parent in e.causes:
@@ -859,13 +843,13 @@ class Factory:
                 relevant_constraints.add(req.name)
             msg = msg + "\n    "
             if parent:
-                msg = msg + f"{parent.name} {parent.version} depends on "
+                msg = msg + f"{parent.name} {parent.version} 依赖于 "
             else:
-                msg = msg + "The user requested "
+                msg = msg + "用户请求了 "
             msg = msg + req.format_for_error()
         for key in relevant_constraints:
             constraint_text = f"{key}{constraints[key].format_for_error()}"
-            msg += f"\n    The user requested (constraint) {constraint_text}"
+            msg += f"\n    用户请求了（约束）{constraint_text}"
 
         # Check for causes that had no candidates
         causes = set()
@@ -877,8 +861,8 @@ class Factory:
             msg = (
                 msg
                 + "\n\n"
-                + "Additionally, some packages in these conflicts have no "
-                + "matching distributions available for your environment:"
+                + "此外，这些冲突中有些包没有"
+                + "与你的环境匹配的可用分发："
                 + "\n    "
                 + "\n    ".join(sorted(no_candidates))
             )
@@ -886,16 +870,14 @@ class Factory:
         msg = (
             msg
             + "\n\n"
-            + "To fix this you could try to:\n"
-            + "1. loosen the range of package versions you've specified\n"
-            + "2. remove package versions to allow pip to attempt to solve "
-            + "the dependency conflict\n"
+            + "要解决此问题，你可以尝试：\n"
+            + "1. 放宽你指定的包版本范围\n"
+            + "2. 移除版本限制，让 pip 尝试求解"
+            + "依赖冲突\n"
         )
 
         logger.info(msg)
 
         return DistributionNotFound(
-            "ResolutionImpossible: for help visit "
-            "https://pip.pypa.io/en/latest/topics/dependency-resolution/"
-            "#dealing-with-dependency-conflicts"
+            "ResolutionImpossible：如需帮助请访问 https://pip.pypa.io/en/latest/topics/dependency-resolution/#dealing-with-dependency-conflicts"
         )

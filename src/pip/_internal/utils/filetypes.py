@@ -17,7 +17,7 @@ ARCHIVE_EXTENSIONS = ZIP_EXTENSIONS + BZ2_EXTENSIONS + TAR_EXTENSIONS + XZ_EXTEN
 
 
 def is_archive_file(name: str) -> bool:
-    """Return True if `name` is a considered as an archive file."""
+    "若 `name` 被视为归档文件则返回 True。"
     ext = splitext(name)[1].lower()
     if ext in ARCHIVE_EXTENSIONS:
         return True

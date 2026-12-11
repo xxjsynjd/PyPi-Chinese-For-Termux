@@ -105,11 +105,7 @@ def running_under_zipapp() -> bool:
 
 
 def get_runnable_pip() -> str:
-    """Get a file to pass to a Python executable, to run the currently-running pip.
-
-    This is used to run a pip subprocess, for installing requirements into the build
-    environment.
-    """
+    "获取一个可传给 Python 可执行文件的文件，用于运行当前正在运行的 pip。\n\n    这用于运行 pip 子进程，把依赖要求安装到构建环境中。\n    "
     source = pathlib.Path(pip_location).resolve().parent
 
     if running_under_zipapp():
@@ -140,7 +136,7 @@ def normalize_version_info(py_version_info: tuple[int, ...]) -> tuple[int, int, 
 
 
 def ensure_dir(path: str) -> None:
-    """os.path.makedirs without EEXIST."""
+    "不带 EEXIST 报错的 os.path.makedirs。"
     try:
         os.makedirs(path)
     except OSError as e:
@@ -226,8 +222,7 @@ def rmtree_errorhandler(
 
 
 def display_path(path: str) -> str:
-    """Gives the display value for a given path, making it relative to cwd
-    if possible."""
+    "返回给定路径用于显示的值，尽可能使其相对于当前工作目录。"
     try:
         relative = Path(path).relative_to(Path.cwd())
     except ValueError:
@@ -237,8 +232,7 @@ def display_path(path: str) -> str:
 
 
 def backup_dir(dir: str, ext: str = ".bak") -> str:
-    """Figure out the name of a directory to back up the given dir to
-    (adding .bak, .bak2, etc)"""
+    "计算用于备份给定目录的目录名（依次添加 .bak、.bak2 等）"
     n = 1
     extension = ext
     while os.path.exists(dir + extension):
@@ -255,54 +249,48 @@ def ask_path_exists(message: str, options: Iterable[str]) -> str:
 
 
 def _check_no_input(message: str) -> None:
-    """Raise an error if no input is allowed."""
+    "若不允许输入则抛出错误。"
     if os.environ.get("PIP_NO_INPUT"):
         raise Exception(
-            f"No input was expected ($PIP_NO_INPUT set); question: {message}"
+            f"不允许输入（已设置 $PIP_NO_INPUT）；问题：{message}"
         )
 
 
 def ask(message: str, options: Iterable[str]) -> str:
-    """Ask the message interactively, with the given possible responses"""
+    "以给定可选回答交互式提问"
     while 1:
         _check_no_input(message)
         response = input(message)
         response = response.strip().lower()
         if response not in options:
             print(
-                "Your response ({!r}) was not one of the expected responses: "
-                "{}".format(response, ", ".join(options))
+                "你的回答（{!r}）不是预期回答之一：{}".format(response, ", ".join(options))
             )
         else:
             return response
 
 
 def ask_input(message: str) -> str:
-    """Ask for input interactively."""
+    "交互式请求输入。"
     _check_no_input(message)
     return input(message)
 
 
 def ask_password(message: str) -> str:
-    """Ask for a password interactively."""
+    "交互式请求密码。"
     _check_no_input(message)
     return getpass.getpass(message)
 
 
 def strtobool(val: str) -> int:
-    """Convert a string representation of truth to true (1) or false (0).
-
-    True values are 'y', 'yes', 't', 'true', 'on', and '1'; false values
-    are 'n', 'no', 'f', 'false', 'off', and '0'.  Raises ValueError if
-    'val' is anything else.
-    """
+    "把表示真值的字符串转换为 true（1）或 false（0）。\n\n    真值包括 'y'、'yes'、't'、'true'、'on' 与 '1'；假值\n    包括 'n'、'no'、'f'、'false'、'off' 与 '0'。若\n    'val' 是其他内容则抛出 ValueError。\n    "
     val = val.lower()
     if val in ("y", "yes", "t", "true", "on", "1"):
         return 1
     elif val in ("n", "no", "f", "false", "off", "0"):
         return 0
     else:
-        raise ValueError(f"invalid truth value {val!r}")
+        raise ValueError(f"无效的真值 {val!r}")
 
 
 def format_size(bytes: float) -> str:
@@ -317,13 +305,7 @@ def format_size(bytes: float) -> str:
 
 
 def tabulate(rows: Iterable[Iterable[Any]]) -> tuple[list[str], list[int]]:
-    """Return a list of formatted rows and a list of column sizes.
-
-    For example::
-
-    >>> tabulate([['foobar', 2000], [0xdeadbeef]])
-    (['foobar     2000', '3735928559'], [10, 4])
-    """
+    "返回格式化后的行列表与列宽列表。\n\n    例如：\n\n    >>> tabulate([['foobar', 2000], [0xdeadbeef]])\n    (['foobar     2000', '3735928559'], [10, 4])\n    "
     rows = [tuple(map(str, row)) for row in rows]
     sizes = [max(map(len, col)) for col in zip_longest(*rows, fillvalue="")]
     table = [" ".join(map(str.ljust, row, sizes)).rstrip() for row in rows]
@@ -350,7 +332,7 @@ def is_installable_dir(path: str) -> bool:
 def read_chunks(
     file: BinaryIO, size: int = FILE_CHUNK_SIZE
 ) -> Generator[bytes, None, None]:
-    """Yield pieces of data from a file-like object until EOF."""
+    "从类文件对象中逐块产出数据，直到 EOF。"
     while True:
         chunk = file.read(size)
         if not chunk:
@@ -359,10 +341,7 @@ def read_chunks(
 
 
 def normalize_path(path: str, resolve_symlinks: bool = True) -> str:
-    """
-    Convert a path to its canonical, case-normalized, absolute version.
-
-    """
+    "\n    把路径转换为其规范化、大小写规范化、绝对化的版本。\n\n    "
     path = os.path.expanduser(path)
     if resolve_symlinks:
         path = os.path.realpath(path)
@@ -372,7 +351,7 @@ def normalize_path(path: str, resolve_symlinks: bool = True) -> str:
 
 
 def splitext(path: str) -> tuple[str, str]:
-    """Like os.path.splitext, but take off .tar too"""
+    "类似 os.path.splitext，但也会去掉 .tar"
     base, ext = posixpath.splitext(path)
     if base.lower().endswith(".tar"):
         ext = base[-4:] + ext
@@ -381,7 +360,7 @@ def splitext(path: str) -> tuple[str, str]:
 
 
 def renames(old: str, new: str) -> None:
-    """Like os.renames(), but handles renaming across devices."""
+    "类似 os.renames()，但可跨设备重命名。"
     # Implementation borrowed from os.renames().
     head, tail = os.path.split(new)
     if head and tail and not os.path.exists(head):
@@ -398,14 +377,7 @@ def renames(old: str, new: str) -> None:
 
 
 def is_local(path: str) -> bool:
-    """
-    Return True if path is within sys.prefix, if we're running in a virtualenv.
-
-    If we're not in a virtualenv, all paths are considered "local."
-
-    Caution: this function assumes the head of path has been normalized
-    with normalize_path.
-    """
+    "\n    若我们在虚拟环境中运行且 path 位于 sys.prefix 内，返回 True。\n\n    若不在虚拟环境中，则所有路径都视为“本地”。\n\n    注意：本函数假定 path 的首部已用 normalize_path 规范化。\n    "
     if not running_under_virtualenv():
         return True
     return path.startswith(normalize_path(sys.prefix))
@@ -432,9 +404,7 @@ class StreamWrapper(StringIO):
 
 
 def build_netloc(host: str, port: int | None) -> str:
-    """
-    Build a netloc from a host-port pair
-    """
+    "\n    由主机-端口对构造 netloc\n    "
     if port is None:
         return host
     if ":" in host:
@@ -444,9 +414,7 @@ def build_netloc(host: str, port: int | None) -> str:
 
 
 def build_url_from_netloc(netloc: str, scheme: str = "https") -> str:
-    """
-    Build a full URL from a netloc.
-    """
+    "\n    由 netloc 构造完整 URL。\n    "
     if netloc.count(":") >= 2 and "@" not in netloc and "[" not in netloc:
         # It must be a bare IPv6 address, so wrap it with brackets.
         netloc = f"[{netloc}]"
@@ -454,20 +422,14 @@ def build_url_from_netloc(netloc: str, scheme: str = "https") -> str:
 
 
 def parse_netloc(netloc: str) -> tuple[str | None, int | None]:
-    """
-    Return the host-port pair from a netloc.
-    """
+    "\n    从 netloc 返回主机-端口对。\n    "
     url = build_url_from_netloc(netloc)
     parsed = urllib.parse.urlparse(url)
     return parsed.hostname, parsed.port
 
 
 def split_auth_from_netloc(netloc: str) -> NetlocTuple:
-    """
-    Parse out and remove the auth information from a netloc.
-
-    Returns: (netloc, (username, password)).
-    """
+    "\n    从 netloc 中解析并移除认证信息。\n\n    返回：(netloc, (username, password))。\n    "
     if "@" not in netloc:
         return netloc, (None, None)
 
@@ -492,13 +454,7 @@ def split_auth_from_netloc(netloc: str) -> NetlocTuple:
 
 
 def redact_netloc(netloc: str) -> str:
-    """
-    Replace the sensitive data in a netloc with "****", if it exists.
-
-    For example:
-        - "user:pass@example.com" returns "user:****@example.com"
-        - "accesstoken@example.com" returns "****@example.com"
-    """
+    "\n    若存在敏感数据，则把它在 netloc 中替换为 \"****\"。\n\n    例如：\n        - \"user:pass@example.com\" 返回 \"user:****@example.com\"\n        - \"accesstoken@example.com\" 返回 \"****@example.com\"\n    "
     netloc, (user, password) = split_auth_from_netloc(netloc)
     if user is None:
         return netloc
@@ -542,29 +498,25 @@ def _redact_netloc(netloc: str) -> tuple[str]:
 def split_auth_netloc_from_url(
     url: str,
 ) -> tuple[str, str, tuple[str | None, str | None]]:
-    """
-    Parse a url into separate netloc, auth, and url with no auth.
-
-    Returns: (url_without_auth, netloc, (username, password))
-    """
+    "\n    把 url 解析为独立的 netloc、认证信息和去除认证信息后的 url。\n\n    返回：(url_without_auth, netloc, (username, password))\n    "
     url_without_auth, (netloc, auth) = _transform_url(url, _get_netloc)
     return url_without_auth, netloc, auth
 
 
 def remove_auth_from_url(url: str) -> str:
-    """Return a copy of url with 'username:password@' removed."""
+    "返回移除了 'username:password@' 的 url 副本。"
     # username/pass params are passed to subversion through flags
     # and are not recognized in the url.
     return _transform_url(url, _get_netloc)[0]
 
 
 def redact_auth_from_url(url: str) -> str:
-    """Replace the password in a given url with ****."""
+    "把给定 url 中的密码替换为 ****。"
     return _transform_url(url, _redact_netloc)[0]
 
 
 def redact_auth_from_requirement(req: Requirement) -> str:
-    """Replace the password in a given requirement url with ****."""
+    "把给定依赖要求 url 中的密码替换为 ****。"
     if not req.url:
         return str(req)
     return str(req).replace(req.url, redact_auth_from_url(req.url))
@@ -605,11 +557,7 @@ def hide_url(url: str) -> HiddenText:
 
 
 def protect_pip_from_modification_on_windows(modifying_pip: bool) -> None:
-    """Protection of pip.exe from modification on Windows
-
-    On Windows, any operation modifying pip should be run as:
-        python -m pip ...
-    """
+    "在 Windows 上保护 pip.exe 不被修改\n\n    在 Windows 上，任何修改 pip 的操作都应以如下方式运行：\n        python -m pip ...\n    "
     pip_names = [
         "pip",
         f"pip{sys.version_info.major}",
@@ -624,19 +572,14 @@ def protect_pip_from_modification_on_windows(modifying_pip: bool) -> None:
     if should_show_use_python_msg:
         new_command = [sys.executable, "-m", "pip"] + sys.argv[1:]
         raise CommandError(
-            "To modify pip, please run the following command:\n{}".format(
+            "要修改 pip，请运行以下命令：\n{}".format(
                 " ".join(new_command)
             )
         )
 
 
 def check_externally_managed() -> None:
-    """Check whether the current environment is externally managed.
-
-    If the ``EXTERNALLY-MANAGED`` config file is found, the current environment
-    is considered externally managed, and an ExternallyManagedEnvironment is
-    raised.
-    """
+    "检查当前环境是否由外部管理。\n\n    若找到 ``EXTERNALLY-MANAGED`` 配置文件，则当前环境\n    被视为外部管理，并抛出 ExternallyManagedEnvironment。\n    "
     if running_under_virtualenv():
         return
     marker = os.path.join(sysconfig.get_path("stdlib"), "EXTERNALLY-MANAGED")
@@ -646,12 +589,12 @@ def check_externally_managed() -> None:
 
 
 def is_console_interactive() -> bool:
-    """Is this console interactive?"""
+    "此控制台是否可交互？"
     return sys.stdin is not None and sys.stdin.isatty()
 
 
 def hash_file(path: str, blocksize: int = 1 << 20) -> tuple[Any, int]:
-    """Return (hash, length) for path using hashlib.sha256()"""
+    "使用 hashlib.sha256() 返回路径对应的 (hash, length)"
 
     h = hashlib.sha256()
     length = 0
@@ -663,12 +606,7 @@ def hash_file(path: str, blocksize: int = 1 << 20) -> tuple[Any, int]:
 
 
 def pairwise(iterable: Iterable[Any]) -> Iterator[tuple[Any, Any]]:
-    """
-    Return paired elements.
-
-    For example:
-        s -> (s0, s1), (s2, s3), (s4, s5), ...
-    """
+    "\n    返回成对的元素。\n\n    例如：\n        s -> (s0, s1), (s2, s3), (s4, s5), ...\n    "
     iterable = iter(iterable)
     return zip_longest(iterable, iterable)
 
@@ -676,18 +614,13 @@ def pairwise(iterable: Iterable[Any]) -> Iterator[tuple[Any, Any]]:
 def partition(
     pred: Callable[[T], bool], iterable: Iterable[T]
 ) -> tuple[Iterable[T], Iterable[T]]:
-    """
-    Use a predicate to partition entries into false entries and true entries,
-    like
-
-        partition(is_odd, range(10)) --> 0 2 4 6 8   and  1 3 5 7 9
-    """
+    "\n    用谓词把条目划分为 false 组与 true 组，例如\n\n        partition(is_odd, range(10)) --> 0 2 4 6 8   与  1 3 5 7 9\n    "
     t1, t2 = tee(iterable)
     return filterfalse(pred, t1), filter(pred, t2)
 
 
 def _build_backend_hook(func: F) -> F:
-    """Apply warning policy and translate failures for a public backend hook."""
+    "为公开的构建后端钩子应用警告策略并转换失败信息。"
 
     @wraps(func)
     def wrapper(
@@ -824,12 +757,7 @@ class ConfiguredBuildBackendHookCaller(BuildBackendHookCaller):
 
 
 def warn_if_run_as_root() -> None:
-    """Output a warning for sudo users on Unix.
-
-    In a virtual environment, sudo pip still writes to virtualenv.
-    On Windows, users may run pip as Administrator without issues.
-    This warning only applies to Unix root users outside of virtualenv.
-    """
+    "在 Unix 上为 sudo 用户输出警告。\n\n    在虚拟环境中，sudo pip 仍然写入虚拟环境。\n    在 Windows 上，用户可以以管理员身份运行 pip 而不会有问题。\n    该警告仅适用于虚拟环境之外的 Unix root 用户。\n    "
     if running_under_virtualenv():
         return
     if not hasattr(os, "getuid"):
@@ -857,9 +785,7 @@ def warn_if_run_as_root() -> None:
 
 
 def looks_like_ci() -> bool:
-    """
-    Return whether it looks like pip is running under CI.
-    """
+    "\n    返回看起来 pip 是否运行在 CI 环境中。\n    "
     # We don't use the method of checking for a tty (e.g. using isatty())
     # because some CI systems mimic a tty (e.g. Travis CI).  Thus that
     # method doesn't provide definitive information in either direction.

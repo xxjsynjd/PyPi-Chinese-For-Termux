@@ -29,11 +29,7 @@ logger = logging.getLogger(__name__)
 
 
 GIT_VERSION_REGEX = re.compile(
-    r"^git version "  # Prefix.
-    r"(\d+)"  # Major.
-    r"\.(\d+)"  # Dot, minor.
-    r"(?:\.(\d+))?"  # Optional dot, patch.
-    r".*$"  # Suffix, including any pre- and post-release segments we don't care about.
+    "^git version (\\d+)\\.(\\d+)(?:\\.(\\d+))?.*$"  # Suffix, including any pre- and post-release segments we don't care about.
 )
 
 HASH_REGEX = re.compile("^[a-fA-F0-9]{40}$")
@@ -110,16 +106,13 @@ class Git(VersionControl):
         )
         match = GIT_VERSION_REGEX.match(version)
         if not match:
-            logger.warning("Can't parse git version: %s", version)
+            logger.warning("无法解析 git 版本：%s", version)
             return ()
         return (int(match.group(1)), int(match.group(2)))
 
     @classmethod
     def get_current_branch(cls, location: str) -> str | None:
-        """
-        Return the current branch, or None if HEAD isn't at a branch
-        (e.g. detached HEAD).
-        """
+        "\n        返回当前分支；若 HEAD 不在任何分支上\n        （例如分离头指针），则返回 None。\n        "
         # git-symbolic-ref exits with empty stdout if "HEAD" is a detached
         # HEAD rather than a symbolic ref.  In addition, the -q causes the
         # command to exit with status code 1 instead of 128 in this case
@@ -141,14 +134,7 @@ class Git(VersionControl):
 
     @classmethod
     def get_revision_sha(cls, dest: str, rev: str) -> tuple[str | None, bool]:
-        """
-        Return (sha_or_none, is_branch), where sha_or_none is a commit hash
-        if the revision names a remote branch or tag, otherwise None.
-
-        Args:
-          dest: the repository directory.
-          rev: the revision name.
-        """
+        "\n        返回 (sha_or_none, is_branch)：若该修订名对应远程分支或标签，\n        则 sha_or_none 为提交哈希，否则为 None。\n\n        参数：\n          dest：仓库目录。\n          rev：修订名。\n        "
         # Pass rev to pre-filter the list.
         output = cls.run_command(
             ["show-ref", rev],
@@ -170,7 +156,7 @@ class Git(VersionControl):
             except ValueError:
                 # Include the offending line to simplify troubleshooting if
                 # this error ever occurs.
-                raise ValueError(f"unexpected show-ref line: {line!r}")
+                raise ValueError(f"意外的 show-ref 输出行：{line!r}")
 
             refs[ref_name] = ref_sha
 
@@ -187,13 +173,7 @@ class Git(VersionControl):
 
     @classmethod
     def _should_fetch(cls, dest: str, rev: str) -> bool:
-        """
-        Return true if rev is a ref or is a commit that we don't have locally.
-
-        Branches and tags are not considered in this method because they are
-        assumed to be always available locally (which is a normal outcome of
-        ``git clone`` and ``git fetch --tags``).
-        """
+        "\n        若 rev 是一个 ref，或是我们本地没有的提交，则返回 true。\n\n        本方法不考虑分支与标签，因为它们被认为总是本地可用\n        （这是 ``git clone`` 与 ``git fetch --tags`` 的正常结果）。\n        "
         if rev.startswith("refs/"):
             # Always fetch remote refs.
             return True
@@ -212,13 +192,7 @@ class Git(VersionControl):
     def resolve_revision(
         cls, dest: str, url: HiddenText, rev_options: RevOptions
     ) -> RevOptions:
-        """
-        Resolve a revision to a new RevOptions object with the SHA1 of the
-        branch, tag, or ref if found.
-
-        Args:
-          rev_options: a RevOptions object.
-        """
+        "\n        若找到分支、标签或 ref，则把修订解析为带其 SHA1 的新 RevOptions 对象。\n\n        参数：\n          rev_options：一个 RevOptions 对象。\n        "
         rev = rev_options.arg_rev
         # The arg_rev property's implementation for Git ensures that the
         # rev return value is always non-None.
@@ -236,7 +210,7 @@ class Git(VersionControl):
         # the form of a Git commit hash.
         if not looks_like_hash(rev):
             logger.info(
-                "Did not find branch or tag '%s', assuming revision or ref.",
+                "未找到分支或标签 '%s'，按修订或 ref 处理。",
                 rev,
             )
 
@@ -256,13 +230,7 @@ class Git(VersionControl):
 
     @classmethod
     def is_commit_id_equal(cls, dest: str, name: str | None) -> bool:
-        """
-        Return whether the current commit hash equals the given name.
-
-        Args:
-          dest: the repository directory.
-          name: a string name.
-        """
+        "\n        返回当前提交哈希是否等于给定名称。\n\n        参数：\n          dest：仓库目录。\n          name：字符串名称。\n        "
         if not name:
             # Then avoid an unnecessary subprocess call.
             return False
@@ -273,7 +241,7 @@ class Git(VersionControl):
         self, dest: str, url: HiddenText, rev_options: RevOptions, verbosity: int
     ) -> None:
         rev_display = rev_options.to_display()
-        logger.info("Cloning %s%s to %s", url, rev_display, display_path(dest))
+        logger.info("正在克隆 %s%s 到 %s", url, rev_display, display_path(dest))
         if verbosity <= 0:
             flags: tuple[str, ...] = ("--quiet",)
         elif verbosity == 1:
@@ -302,7 +270,7 @@ class Git(VersionControl):
             # Then a specific revision was requested.
             rev_options = self.resolve_revision(dest, url, rev_options)
             branch_name = getattr(rev_options, "branch_name", None)
-            logger.debug("Rev options %s, branch_name %s", rev_options, branch_name)
+            logger.debug("修订选项 %s，分支名 %s", rev_options, branch_name)
             if branch_name is None:
                 # Only do a checkout if the current commit id doesn't match
                 # the requested revision.
@@ -329,7 +297,7 @@ class Git(VersionControl):
             sha = self.get_revision(dest)
             rev_options = rev_options.make_new(sha)
 
-        logger.info("Resolved %s to commit %s", url, rev_options.rev)
+        logger.info("已把 %s 解析为提交 %s", url, rev_options.rev)
 
         #: repo may contain submodules
         self.update_submodules(dest, verbosity=verbosity)
@@ -388,12 +356,7 @@ class Git(VersionControl):
 
     @classmethod
     def get_remote_url(cls, location: str) -> str:
-        """
-        Return URL of the first remote encountered.
-
-        Raises RemoteNotFoundError if the repository does not have a remote
-        url configured.
-        """
+        "\n        返回遇到的第一个远程仓库的 URL。\n\n        若仓库未配置远程 url，则抛出 RemoteNotFoundError。\n        "
         # We need to pass 1 for extra_ok_returncodes since the command
         # exits with return code 1 if there are no matching lines.
         stdout = cls.run_command(
@@ -449,9 +412,7 @@ class Git(VersionControl):
 
     @classmethod
     def has_commit(cls, location: str, rev: str) -> bool:
-        """
-        Check if rev is a commit that is available in the local repository.
-        """
+        "\n        检查 rev 是否为本地仓库中可用的提交。\n        "
         try:
             cls.run_command(
                 ["rev-parse", "-q", "--verify", rev + "^{commit}"],
@@ -477,10 +438,7 @@ class Git(VersionControl):
 
     @classmethod
     def get_subdirectory(cls, location: str) -> str | None:
-        """
-        Return the path to Python project root, relative to the repo root.
-        Return None if the project root is in the repo root.
-        """
+        "\n        返回相对于仓库根目录的 Python 项目根路径。\n        若项目根目录就是仓库根目录，则返回 None。\n        "
         # find the repo root
         git_dir = cls.run_command(
             ["rev-parse", "--git-dir"],
@@ -556,8 +514,7 @@ class Git(VersionControl):
             )
         except BadCommand:
             logger.debug(
-                "could not determine if %s is under git control "
-                "because git is not available",
+                "由于 git 不可用，无法判断 %s 是否处于 git 管理之下",
                 location,
             )
             return None
@@ -567,7 +524,7 @@ class Git(VersionControl):
 
     @staticmethod
     def should_add_vcs_url_prefix(repo_url: str) -> bool:
-        """In either https or ssh form, requirements must be prefixed with git+."""
+        "无论采用 https 还是 ssh 形式，依赖要求都必须以 git+ 为前缀。"
         return True
 
 

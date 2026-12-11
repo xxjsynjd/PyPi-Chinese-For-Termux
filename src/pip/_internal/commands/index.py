@@ -33,14 +33,10 @@ logger = logging.getLogger(__name__)
 
 
 class IndexCommand(IndexGroupCommand):
-    """
-    Inspect information available from package indexes.
-    """
+    "\n    查看包索引中可用的信息。\n    "
 
     ignore_require_venv = True
-    usage = """
-        %prog versions <package>
-    """
+    usage = "\n        %prog versions <package>\n    "
 
     def add_options(self) -> None:
         cmdoptions.add_target_python_options(self.cmd_opts)
@@ -75,7 +71,7 @@ class IndexCommand(IndexGroupCommand):
         # Determine action
         if not args or args[0] not in handler_map:
             logger.error(
-                "Need an action (%s) to perform.",
+                "需要指定一个要执行的动作（%s）。",
                 ", ".join(sorted(handler_map)),
             )
             return ERROR
@@ -100,9 +96,7 @@ class IndexCommand(IndexGroupCommand):
         target_python: TargetPython | None = None,
         ignore_requires_python: bool = False,
     ) -> PackageFinder:
-        """
-        Create a package finder appropriate to the index command.
-        """
+        "\n        创建适合 index 命令的包查找器。\n        "
         link_collector = LinkCollector.create(session, options=options)
 
         # Pass allow_yanked=False to ignore yanked versions.
@@ -122,7 +116,7 @@ class IndexCommand(IndexGroupCommand):
 
     def get_available_package_versions(self, options: Values, args: list[Any]) -> None:
         if len(args) != 1:
-            raise CommandError("You need to specify exactly one argument")
+            raise CommandError("你必须恰好指定一个参数")
 
         target_python = cmdoptions.make_target_python(options)
         query = args[0]
@@ -147,7 +141,7 @@ class IndexCommand(IndexGroupCommand):
 
             if not versions:
                 raise DistributionNotFound(
-                    f"No matching distribution found for {query}"
+                    f"未找到匹配的分发包：{query}"
                 )
 
             formatted_versions = [str(ver) for ver in sorted(versions, reverse=True)]
@@ -169,5 +163,5 @@ class IndexCommand(IndexGroupCommand):
 
         else:
             write_output(f"{query} ({latest})")
-            write_output("Available versions: {}".format(", ".join(formatted_versions)))
+            write_output("可用版本：{}".format(", ".join(formatted_versions)))
             print_dist_installation_info(latest, dist)

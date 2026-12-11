@@ -1,4 +1,4 @@
-"""pyproject.toml related pip exceptions."""
+"pyproject.toml 相关的 pip 异常。"
 
 from pip._vendor.rich.markup import escape
 from pip._vendor.rich.text import Text
@@ -7,34 +7,32 @@ from pip._internal.exceptions._base import DiagnosticPipError
 
 
 class MissingPyProjectBuildRequires(DiagnosticPipError):
-    """Raised when pyproject.toml has `build-system`, but no `build-system.requires`."""
+    "当 pyproject.toml 中有 `build-system` 但缺少 `build-system.requires` 时抛出。"
 
     reference = "missing-pyproject-build-system-requires"
 
     def __init__(self, *, package: str) -> None:
         super().__init__(
-            message=f"Can not process {escape(package)}",
+            message=f"无法处理 {escape(package)}",
             context=Text(
-                "This package has an invalid pyproject.toml file.\n"
-                "The [build-system] table is missing the mandatory `requires` key."
+                "该包的 pyproject.toml 文件无效。\n[build-system] 表缺少必需的 `requires` 键。"
             ),
-            note_stmt="This is an issue with the package mentioned above, not pip.",
-            hint_stmt=Text("See PEP 518 for the detailed specification."),
+            note_stmt="这是上述包本身的问题，而不是 pip 的问题。",
+            hint_stmt=Text("详细规范见 PEP 518。"),
         )
 
 
 class InvalidPyProjectBuildRequires(DiagnosticPipError):
-    """Raised when pyproject.toml an invalid `build-system.requires`."""
+    "当 pyproject.toml 中的 `build-system.requires` 无效时抛出。"
 
     reference = "invalid-pyproject-build-system-requires"
 
     def __init__(self, *, package: str, reason: str) -> None:
         super().__init__(
-            message=f"Can not process {escape(package)}",
+            message=f"无法处理 {escape(package)}",
             context=Text(
-                "This package has an invalid `build-system.requires` key in "
-                f"pyproject.toml.\n{reason}"
+                f"该包的 pyproject.toml 中 `build-system.requires` 键无效。\n{reason}"
             ),
-            note_stmt="This is an issue with the package mentioned above, not pip.",
-            hint_stmt=Text("See PEP 518 for the detailed specification."),
+            note_stmt="这是上述包本身的问题，而不是 pip 的问题。",
+            hint_stmt=Text("详细规范见 PEP 518。"),
         )

@@ -1,10 +1,10 @@
-"""Wheel-related pip exceptions."""
+"wheel 相关的 pip 异常。"
 
 from pip._internal.exceptions._base import InstallationError
 
 
 class InvalidWheelFilename(InstallationError):
-    """Invalid wheel filename."""
+    "无效的 wheel 文件名。"
 
 
 class UnsupportedWheel(InstallationError):
@@ -12,11 +12,11 @@ class UnsupportedWheel(InstallationError):
 
 
 class InvalidWheel(InstallationError):
-    """Invalid (e.g. corrupt) wheel."""
+    "无效（例如已损坏）的 wheel。"
 
     def __init__(self, location: str, name: str):
         self.location = location
         self.name = name
 
     def __str__(self) -> str:
-        return f"Wheel '{self.name}' located at {self.location} is invalid."
+        return f"Wheel '{self.name}' 位于 {self.location} 无效。"

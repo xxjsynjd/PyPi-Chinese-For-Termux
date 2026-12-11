@@ -18,9 +18,7 @@ CommandArgs = list[str | HiddenText]
 
 
 def make_command(*args: str | HiddenText | CommandArgs) -> CommandArgs:
-    """
-    Create a CommandArgs object.
-    """
+    "\n    创建一个 CommandArgs 对象。\n    "
     command_args: CommandArgs = []
     for arg in args:
         # Check for list instead of CommandArgs since CommandArgs is
@@ -35,9 +33,7 @@ def make_command(*args: str | HiddenText | CommandArgs) -> CommandArgs:
 
 
 def format_command_args(args: list[str] | CommandArgs) -> str:
-    """
-    Format command arguments for display.
-    """
+    "\n    格式化命令参数以便显示。\n    "
     # For HiddenText arguments, display the redacted form by calling str().
     # Also, we don't apply str() to arguments that aren't HiddenText since
     # this can trigger a UnicodeDecodeError in Python 2 if the argument
@@ -50,9 +46,7 @@ def format_command_args(args: list[str] | CommandArgs) -> str:
 
 
 def reveal_command_args(args: list[str] | CommandArgs) -> list[str]:
-    """
-    Return the arguments in their raw, unredacted form.
-    """
+    "\n    以原始、未脱敏的形式返回参数。\n    "
     return [arg.secret if isinstance(arg, HiddenText) else arg for arg in args]
 
 
@@ -119,7 +113,7 @@ def call_subprocess(
     # and we have a spinner.
     use_spinner = not showing_subprocess and spinner is not None
 
-    log_subprocess("Running command %s", command_desc)
+    log_subprocess("正在运行命令 %s", command_desc)
     env = os.environ.copy()
     if extra_environ:
         env.update(extra_environ)
@@ -140,7 +134,7 @@ def call_subprocess(
     except Exception as exc:
         if log_failed_cmd:
             subprocess_logger.critical(
-                "Error %s while executing command %s",
+                "出现错误 %s，执行命令 %s 时",
                 exc,
                 command_desc,
             )
@@ -200,12 +194,12 @@ def call_subprocess(
             if log_failed_cmd:
                 subprocess_logger.error("%s", error, extra={"rich": True})
                 subprocess_logger.verbose(
-                    "[bold magenta]full command[/]: [blue]%s[/]",
+                    "[bold magenta]完整命令[/]：[blue]%s[/]",
                     escape(format_command_args(cmd)),
                     extra={"markup": True},
                 )
                 subprocess_logger.verbose(
-                    "[bold magenta]cwd[/]: %s",
+                    "[bold magenta]工作目录[/]：%s",
                     escape(cwd or "[inherit]"),
                     extra={"markup": True},
                 )
@@ -213,7 +207,7 @@ def call_subprocess(
             raise error
         elif on_returncode == "warn":
             subprocess_logger.warning(
-                'Command "%s" had error code %s in %s',
+                "命令 \"%s\" 出现错误码 %s（于 %s）",
                 command_desc,
                 proc.returncode,
                 cwd,
@@ -221,16 +215,12 @@ def call_subprocess(
         elif on_returncode == "ignore":
             pass
         else:
-            raise ValueError(f"Invalid value: on_returncode={on_returncode!r}")
+            raise ValueError(f"无效的值：on_returncode={on_returncode!r}")
     return output
 
 
 def runner_with_spinner_message(message: str) -> Callable[..., None]:
-    """Provide a subprocess_runner that shows a spinner message.
-
-    Intended for use with for BuildBackendHookCaller. Thus, the runner has
-    an API that matches what's expected by BuildBackendHookCaller.subprocess_runner.
-    """
+    "提供一个会显示旋转提示消息的 subprocess_runner。\n\n    用于 BuildBackendHookCaller。因此，该 runner 的 API 与 BuildBackendHookCaller.subprocess_runner\n    的预期一致。\n    "
 
     def runner(
         cmd: list[str],

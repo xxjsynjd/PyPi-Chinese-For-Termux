@@ -44,9 +44,7 @@ class Subversion(VersionControl):
 
     @classmethod
     def get_revision(cls, location: str) -> str:
-        """
-        Return the maximum revision for all files under a given location
-        """
+        "\n        返回给定位置下所有文件的最大修订号\n        "
         # Note: taken from setuptools.command.egg_info
         revision = 0
 
@@ -75,10 +73,7 @@ class Subversion(VersionControl):
     def get_netloc_and_auth(
         cls, netloc: str, scheme: str
     ) -> tuple[str, tuple[str | None, str | None]]:
-        """
-        This override allows the auth information to be passed to svn via the
-        --username and --password options instead of via the URL.
-        """
+        "\n        该覆写允许通过 --username 与 --password 选项而不是 URL\n        把认证信息传给 svn。\n        "
         if scheme == "ssh":
             # The --username and --password options can't be used for
             # svn+ssh URLs, so keep the auth information in the URL.
@@ -116,8 +111,7 @@ class Subversion(VersionControl):
                 # We've traversed up to the root of the filesystem without
                 # finding a Python project.
                 logger.warning(
-                    "Could not find Python project for directory %s (tried all "
-                    "parent directories)",
+                    "无法为目录 %s 找到 Python 项目（已尝试所有上级目录）",
                     orig_location,
                 )
                 raise RemoteNotFoundError
@@ -148,7 +142,7 @@ class Subversion(VersionControl):
         elif data.startswith("<?xml"):
             match = _svn_xml_url_re.search(data)
             if not match:
-                raise ValueError(f"Badly formatted data: {data!r}")
+                raise ValueError(f"数据格式有误：{data!r}")
             url = match.group(1)  # get repository URL
             revs = [int(m.group(1)) for m in _svn_rev_re.finditer(data)] + [0]
         else:
@@ -180,7 +174,7 @@ class Subversion(VersionControl):
 
     @classmethod
     def is_commit_id_equal(cls, dest: str, name: str | None) -> bool:
-        """Always assume the versions don't match"""
+        "始终假定版本不匹配"
         return False
 
     def __init__(self, use_interactive: bool | None = None) -> None:
@@ -198,12 +192,7 @@ class Subversion(VersionControl):
         super().__init__()
 
     def call_vcs_version(self) -> tuple[int, ...]:
-        """Query the version of the currently installed Subversion client.
-
-        :return: A tuple containing the parts of the version information or
-            ``()`` if the version returned from ``svn`` could not be parsed.
-        :raises: BadCommand: If ``svn`` is not installed.
-        """
+        "查询当前已安装的 Subversion 客户端的版本。\n\n        :return: 包含版本信息各部分的元组；若 ``svn`` 返回的版本无法解析，\n            则返回 ``()``。\n        :raises: BadCommand: 若未安装 ``svn``。\n        "
         # Example versions:
         #   svn, version 1.10.3 (r1842928)
         #      compiled Feb 25 2019, 14:20:39 on x86_64-apple-darwin17.0.0
@@ -211,7 +200,7 @@ class Subversion(VersionControl):
         #      compiled Mar 28 2018, 08:49:13 on x86_64-pc-linux-gnu
         #   svn, version 1.12.0-SlikSvn (SlikSvn/1.12.0)
         #      compiled May 28 2019, 13:44:56 on x86_64-microsoft-windows6.2
-        version_prefix = "svn, version "
+        version_prefix = "svn，版本 "
         version = self.run_command(["--version"], show_stdout=False, stdout_only=True)
         if not version.startswith(version_prefix):
             return ()
@@ -281,7 +270,7 @@ class Subversion(VersionControl):
     ) -> None:
         rev_display = rev_options.to_display()
         logger.info(
-            "Checking out %s%s to %s",
+            "正在检出 %s%s 到 %s",
             url,
             rev_display,
             display_path(dest),

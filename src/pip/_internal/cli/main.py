@@ -1,4 +1,4 @@
-"""Primary application entrypoint."""
+"应用主入口点。"
 
 from __future__ import annotations
 
@@ -38,7 +38,16 @@ logger = logging.getLogger(__name__)
 # main, this should not be an issue in practice.
 
 
+def cli(args: list[str] | None = None) -> int:
+    "在安装完成后、进程退出前，于阻塞导入的状态下运行命令行。"
+    return _main(args, cli=True)
+
+
 def main(args: list[str] | None = None) -> int:
+    return _main(args, cli=False)
+
+
+def _main(args: list[str] | None, *, cli: bool) -> int:
     # NOTE: Lazy imports to speed up import of this module,
     # which is imported from the pip console script. This doesn't
     # speed up normal pip execution, but might be important in the future
@@ -80,7 +89,9 @@ def main(args: list[str] | None = None) -> int:
         locale.setlocale(locale.LC_ALL, "")
     except locale.Error as e:
         # setlocale can apparently crash if locale are uninitialized
-        logger.debug("Ignoring error %s when setting locale", e)
+        logger.debug("设置区域语言时忽略错误 %s", e)
+
     command = create_command(cmd_name, isolated=("--isolated" in cmd_args))
+    command._cli = cli
 
     return command.main(cmd_args)

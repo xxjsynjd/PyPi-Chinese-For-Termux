@@ -8,7 +8,7 @@ from pip._internal.models.link import Link
 
 @dataclass(frozen=True, slots=True)
 class InstallationCandidate:
-    """Represents a potential "candidate" for installation."""
+    "表示一个潜在的安装“候选”。"
 
     name: str
     version: Version
@@ -24,4 +24,4 @@ class InstallationCandidate:
         object.__setattr__(self, "locked", locked)
 
     def __str__(self) -> str:
-        return f"{self.name!r} candidate (version {self.version} at {self.link})"
+        return f"{self.name!r} 候选（版本 {self.version} at {self.link})"

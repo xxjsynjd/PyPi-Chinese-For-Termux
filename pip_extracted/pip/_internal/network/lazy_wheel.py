@@ -1,4 +1,4 @@
-"""Lazy ZIP over HTTP"""
+"基于 HTTP 的惰性 ZIP"
 
 from __future__ import annotations
 
@@ -26,13 +26,7 @@ class HTTPRangeRequestUnsupported(Exception):
 def dist_from_wheel_url(
     name: NormalizedName, url: str, session: PipSession
 ) -> BaseDistribution:
-    """Return a distribution object from the given wheel URL.
-
-    This uses HTTP range requests to only fetch the portion of the wheel
-    containing metadata, just enough for the object to be constructed.
-    If such requests are not supported, HTTPRangeRequestUnsupported
-    is raised.
-    """
+    "从给定的 wheel URL 返回分发包对象。\n\n    它会使用 HTTP 范围请求，只抓取 wheel 中包含元数据的那部分，\n    刚好足够构造该对象。若服务器不支持这类请求，\n    则抛出 HTTPRangeRequestUnsupported。\n    "
     with LazyZipOverHTTP(url, session) as zf:
         # For read-only ZIP files, ZipFile only needs methods read,
         # seek, seekable and tell, not the whole IO protocol.
@@ -43,13 +37,7 @@ def dist_from_wheel_url(
 
 
 class LazyZipOverHTTP:
-    """File-like object mapped to a ZIP file over HTTP.
-
-    This uses HTTP range requests to lazily fetch the file's content,
-    which is supposed to be fed to ZipFile.  If such requests are not
-    supported by the server, raise HTTPRangeRequestUnsupported
-    during initialization.
-    """
+    "映射到基于 HTTP 的 ZIP 文件的类文件对象。\n\n    它使用 HTTP 范围请求惰性抓取文件内容，内容预期会交给 ZipFile 处理。\n    若服务器不支持这类请求，则在初始化时抛出 HTTPRangeRequestUnsupported。\n    "
 
     def __init__(
         self, url: str, session: PipSession, chunk_size: int = CONTENT_CHUNK_SIZE
@@ -64,39 +52,34 @@ class LazyZipOverHTTP:
         self._left: list[int] = []
         self._right: list[int] = []
         if "bytes" not in head.headers.get("Accept-Ranges", "none"):
-            raise HTTPRangeRequestUnsupported("range request is not supported")
+            raise HTTPRangeRequestUnsupported("不支持范围请求")
         self._check_zip()
 
     @property
     def mode(self) -> str:
-        """Opening mode, which is always rb."""
+        "打开模式，始终为 rb。"
         return "rb"
 
     @property
     def name(self) -> str:
-        """Path to the underlying file."""
+        "底层文件的路径。"
         return self._file.name
 
     def seekable(self) -> bool:
-        """Return whether random access is supported, which is True."""
+        "返回是否支持随机访问，结果为 True。"
         return True
 
     def close(self) -> None:
-        """Close the file."""
+        "关闭文件。"
         self._file.close()
 
     @property
     def closed(self) -> bool:
-        """Whether the file is closed."""
+        "文件是否已关闭。"
         return self._file.closed
 
     def read(self, size: int = -1) -> bytes:
-        """Read up to size bytes from the object and return them.
-
-        As a convenience, if size is unspecified or -1,
-        all bytes until EOF are returned.  Fewer than
-        size bytes may be returned if EOF is reached.
-        """
+        "从对象中读取最多 size 个字节并返回。\n\n        为方便起见，若未指定 size 或 size 为 -1，\n        则返回直到 EOF 的全部字节。若已到达 EOF，\n        返回的字节数可能少于 size。\n        "
         download_size = max(size, self._chunk_size)
         start, length = self.tell(), self._length
         stop = length if size < 0 else min(start + download_size, length)
@@ -105,7 +88,7 @@ class LazyZipOverHTTP:
         return self._file.read(size)
 
     def readable(self) -> bool:
-        """Return whether the file is readable, which is True."""
+        "返回文件是否可读，结果为 True。"
         return True
 
     def seek(self, offset: int, whence: int = 0) -> int:
@@ -119,17 +102,11 @@ class LazyZipOverHTTP:
         return self._file.seek(offset, whence)
 
     def tell(self) -> int:
-        """Return the current position."""
+        "返回当前位置。"
         return self._file.tell()
 
     def truncate(self, size: int | None = None) -> int:
-        """Resize the stream to the given size in bytes.
-
-        If size is unspecified resize to the current position.
-        The current stream position isn't changed.
-
-        Return the new file size.
-        """
+        "把流调整为给定的字节大小。\n\n        若未指定 size，则调整到当前位置。\n        当前流位置不变。\n\n        返回新的文件大小。\n        "
         return self._file.truncate(size)
 
     def writable(self) -> bool:
@@ -145,10 +122,7 @@ class LazyZipOverHTTP:
 
     @contextmanager
     def _stay(self) -> Generator[None, None, None]:
-        """Return a context manager keeping the position.
-
-        At the end of the block, seek back to original position.
-        """
+        "返回一个保持当前位置的上下文管理器。\n\n        代码块结束时，回到原来的位置。\n        "
         pos = self.tell()
         try:
             yield
@@ -156,7 +130,7 @@ class LazyZipOverHTTP:
             self.seek(pos)
 
     def _check_zip(self) -> None:
-        """Check and download until the file is a valid ZIP."""
+        "检查并下载，直到文件成为有效的 ZIP。"
         end = self._length - 1
         for start in reversed(range(0, end, self._chunk_size)):
             self._download(start, end)
@@ -173,7 +147,7 @@ class LazyZipOverHTTP:
     def _stream_response(
         self, start: int, end: int, base_headers: dict[str, str] = HEADERS
     ) -> Response:
-        """Return HTTP response to a range request from start to end."""
+        "返回从 start 到 end 的范围请求的 HTTP 响应。"
         headers = base_headers.copy()
         headers["Range"] = f"bytes={start}-{end}"
         # TODO: Get range requests to be correctly cached
@@ -203,7 +177,7 @@ class LazyZipOverHTTP:
         self._left[left:right], self._right[left:right] = [start], [end]
 
     def _download(self, start: int, end: int) -> None:
-        """Download bytes from start to end inclusively."""
+        "下载从 start 到 end（含两端）的字节。"
         with self._stay():
             left = bisect_left(self._right, start)
             right = bisect_right(self._left, end)

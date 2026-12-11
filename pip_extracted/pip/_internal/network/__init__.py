@@ -1,1 +1,1 @@
-"""Contains purely network-related utilities."""
+"包含纯粹的与网络相关的工具。"

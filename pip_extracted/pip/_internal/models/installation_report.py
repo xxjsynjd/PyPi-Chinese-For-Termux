@@ -13,7 +13,7 @@ class InstallationReport:
 
     @classmethod
     def _install_req_to_dict(cls, ireq: InstallRequirement) -> dict[str, Any]:
-        assert ireq.download_info, f"No download_info for {ireq}"
+        assert ireq.download_info, f"以下对象没有 download_info：{ireq}"
         res = {
             # PEP 610 json for the download URL. download_info.archive_info.hashes may
             # be absent when the requirement was installed from the wheel cache

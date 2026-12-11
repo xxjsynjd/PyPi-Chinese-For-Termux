@@ -62,17 +62,7 @@ def _(text):
 
 
 def drop_comment(line):
-    """
-    Drop comments.
-
-    >>> drop_comment('foo # bar')
-    'foo'
-
-    A hash without a space may be in a URL.
-
-    >>> drop_comment('http://example.com/foo#bar')
-    'http://example.com/foo#bar'
-    """
+    "\n    去掉注释。\n\n    >>> drop_comment('foo # bar')\n    'foo'\n\n    URL 中的哈希符号可能不带空格。\n\n    >>> drop_comment('http://example.com/foo#bar')\n    'http://example.com/foo#bar'\n"
     return line.partition(" #")[0]
 
 

@@ -48,10 +48,7 @@ class EntryPoint(NamedTuple):
 
 
 class InMemoryMetadata:
-    """IMetadataProvider that reads metadata files from a dictionary.
-
-    This also maps metadata decoding exceptions to our internal exception type.
-    """
+    "从字典读取元数据文件的 IMetadataProvider。\n\n    它还会把元数据解码异常映射为我们内部的异常类型。\n    "
 
     def __init__(self, metadata: Mapping[str, bytes], wheel_name: str) -> None:
         self._metadata = metadata
@@ -66,7 +63,7 @@ class InMemoryMetadata:
         except UnicodeDecodeError as e:
             # Augment the default error with the origin of the file.
             raise UnsupportedWheel(
-                f"Error decoding metadata for {self._wheel_name}: {e} in {name} file"
+                f"解码以下对象的元数据时出错：{self._wheel_name}: {e} in {name} file"
             )
 
     def get_metadata_lines(self, name: str) -> Iterable[str]:
@@ -148,7 +145,7 @@ class Distribution(BaseDistribution):
         except zipfile.BadZipFile as e:
             raise InvalidWheel(wheel.location, name) from e
         except UnsupportedWheel as e:
-            raise UnsupportedWheel(f"{name} has an invalid wheel, {e}")
+            raise UnsupportedWheel(f"{name} 的 wheel 无效，{e}")
         dist = pkg_resources.DistInfoDistribution(
             location=wheel.location,
             metadata=InMemoryMetadata(metadata_dict, wheel.location),
@@ -217,7 +214,7 @@ class Distribution(BaseDistribution):
             entry_map = self._dist.get_entry_map()
         except ValueError as e:
             raise InstallationError(
-                f"Error parsing entry points for {self.raw_name}: {e}"
+                f"解析以下对象的入口点时出错：{self.raw_name}: {e}"
             ) from e
         for group, entries in entry_map.items():
             for name, entry_point in entries.items():
@@ -225,10 +222,7 @@ class Distribution(BaseDistribution):
                 yield EntryPoint(name=name.strip(), value=value.strip(), group=group)
 
     def _metadata_impl(self) -> email.message.Message:
-        """
-        :raises NoneMetadataError: if the distribution reports `has_metadata()`
-            True but `get_metadata()` returns None.
-        """
+        "\n        :raises NoneMetadataError: 若分发报告 `has_metadata()`\n            为 True，但 `get_metadata()` 返回 None。\n        "
         if isinstance(self._dist, pkg_resources.DistInfoDistribution):
             metadata_name = "METADATA"
         else:
@@ -240,7 +234,7 @@ class Distribution(BaseDistribution):
                 displaying_path = display_path(self.location)
             else:
                 displaying_path = repr(self.location)
-            logger.warning("No metadata found in %s", displaying_path)
+            logger.warning("在 %s 中未找到元数据", displaying_path)
             metadata = ""
         feed_parser = email.parser.FeedParser()
         feed_parser.feed(metadata)
@@ -275,11 +269,7 @@ class Environment(BaseEnvironment):
             yield Distribution(dist)
 
     def _search_distribution(self, name: str) -> BaseDistribution | None:
-        """Find a distribution matching the ``name`` in the environment.
-
-        This searches from *all* distributions available in the environment, to
-        match the behavior of ``pkg_resources.get_distribution()``.
-        """
+        "在环境中查找与 ``name`` 匹配的分发。\n\n        这会在环境中*所有*可用的分发中搜索，以与\n        ``pkg_resources.get_distribution()`` 的行为保持一致。\n        "
         canonical_name = canonicalize_name(name)
         for dist in self.iter_all_distributions():
             if dist.canonical_name == canonical_name:

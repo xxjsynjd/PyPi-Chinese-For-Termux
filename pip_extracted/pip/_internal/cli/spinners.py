@@ -110,7 +110,7 @@ class NonInteractiveSpinner(SpinnerInterface):
     def finish(self, final_status: str) -> None:
         if self._finished:
             return
-        self._update(f"finished with status '{final_status}'")
+        self._update(f"已完成，状态为 '{final_status}'")
         self._finished = True
 
 
@@ -153,12 +153,7 @@ def open_spinner(message: str) -> Generator[SpinnerInterface, None, None]:
 
 
 class _PipRichSpinner:
-    """
-    Custom rich spinner that matches the style of the legacy spinners.
-
-    (*) Updates will be handled in a background thread by a rich live panel
-        which will call render() automatically at the appropriate time.
-    """
+    "\n    与旧版 spinner 风格一致的自定义 rich 旋转指示器。\n\n    （*）更新由 rich 的 live 面板在后台线程处理，\n        它会在合适的时机自动调用 render()。\n    "
 
     def __init__(self, label: str) -> None:
         self.label = label
@@ -185,7 +180,7 @@ class _PipRichSpinner:
         return Text.assemble(self._indent, self.label, " ... ", self._spinner_text)
 
     def finish(self, status: str) -> None:
-        """Stop spinning and set a final status message."""
+        "停止旋转并设置最终的状态消息。"
         self._spinner_text = status
         self._finished = True
 

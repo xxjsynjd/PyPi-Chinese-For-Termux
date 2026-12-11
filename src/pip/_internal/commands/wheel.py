@@ -20,24 +20,9 @@ logger = logging.getLogger(__name__)
 
 
 class WheelCommand(RequirementCommand):
-    """
-    Build Wheel archives for your requirements and dependencies.
+    "\n    为你的依赖要求及其依赖构建 Wheel 归档文件。\n\n    Wheel 是一种已构建的包格式，其优势在于每次安装时无需重新编译你的软件。\n    更多细节见 wheel 文档：https://wheel.readthedocs.io/en/latest/\n\n    “pip wheel” 使用此处描述的构建系统接口：\n    https://pip.pypa.io/en/stable/reference/build-system/\n\n    "
 
-    Wheel is a built-package format, and offers the advantage of not
-    recompiling your software during every install. For more details, see the
-    wheel docs: https://wheel.readthedocs.io/en/latest/
-
-    'pip wheel' uses the build system interface as described here:
-    https://pip.pypa.io/en/stable/reference/build-system/
-
-    """
-
-    usage = """
-      %prog [options] <requirement specifier> ...
-      %prog [options] -r <requirements file> ...
-      %prog [options] [-e] <vcs project url> ...
-      %prog [options] [-e] <local project path> ...
-      %prog [options] <archive url/path> ..."""
+    usage = "\n      %prog [options] <requirement specifier> ...\n      %prog [options] -r <requirements file> ...\n      %prog [options] [-e] <vcs project url> ...\n      %prog [options] [-e] <local project path> ...\n      %prog [options] <archive url/path> ..."
 
     def add_options(self) -> None:
         self.cmd_opts.add_option(
@@ -47,8 +32,7 @@ class WheelCommand(RequirementCommand):
             metavar="dir",
             default=os.curdir,
             help=(
-                "Build wheels into <dir>, where the default is the "
-                "current working directory."
+                "把 wheel 构建到 <dir> 中，默认为当前工作目录。"
             ),
         )
         self.cmd_opts.add_option(cmdoptions.no_build_isolation())
@@ -70,7 +54,7 @@ class WheelCommand(RequirementCommand):
             dest="no_verify",
             action="store_true",
             default=False,
-            help="Don't verify if built wheel is valid.",
+            help="不校验构建出的 wheel 是否有效。",
         )
 
         self.cmd_opts.add_option(cmdoptions.config_settings())
@@ -156,7 +140,6 @@ class WheelCommand(RequirementCommand):
             wheel_cache=wheel_cache,
             verify=(not options.no_verify),
             allow_editables=False,
-            wheel_dir=options.wheel_dir,
         )
         for req in build_successes:
             assert req.link and req.link.is_wheel
@@ -166,13 +149,13 @@ class WheelCommand(RequirementCommand):
                 shutil.copy(req.local_file_path, options.wheel_dir)
             except OSError as e:
                 logger.warning(
-                    "Failed to copy built wheel %s to %s: %s",
+                    "把构建好的 wheel %s 复制到 %s 失败：%s",
                     req.name,
                     options.wheel_dir,
                     e,
                 )
                 build_failures.append(req)
         if len(build_failures) != 0:
-            raise CommandError("Failed to build one or more wheels")
+            raise CommandError("有一个或多个 wheel 构建失败")
 
         return SUCCESS

@@ -59,12 +59,12 @@ def raise_for_status(resp: Response) -> None:
 
     if 400 <= resp.status_code < 500:
         http_error_msg = (
-            f"{resp.status_code} Client Error: {reason} for url: {resp.url}"
+            f"{resp.status_code} 客户端错误：{reason} for url: {resp.url}"
         )
 
     elif 500 <= resp.status_code < 600:
         http_error_msg = (
-            f"{resp.status_code} Server Error: {reason} for url: {resp.url}"
+            f"{resp.status_code} 服务器错误：{reason} for url: {resp.url}"
         )
 
     if http_error_msg:
@@ -74,7 +74,7 @@ def raise_for_status(resp: Response) -> None:
 def response_chunks(
     response: Response, chunk_size: int = DOWNLOAD_CHUNK_SIZE
 ) -> Generator[bytes, None, None]:
-    """Given a requests Response, provide the data chunks."""
+    "给定一个 requests 的 Response，逐一提供数据块。"
     try:
         # Special case for urllib3.
         for chunk in response.raw.stream(
@@ -157,12 +157,7 @@ def raise_connection_error(
     url: str,
     timeout: TimeoutValue,
 ) -> NoReturn:
-    """Raise a specific error for a given connection error, if possible.
-
-    Note: requests.ConnectionError is the parent class of
-          requests.ProxyError, requests.SSLError, and requests.ConnectTimeout
-          so these errors are also handled here.
-    """
+    "尽可能为给定的连接错误抛出具体的错误。\n\n    注意：requests.ConnectionError 是\n          requests.ProxyError、requests.SSLError 与 requests.ConnectTimeout\n          的父类，因此这些错误也在此处理。\n    "
     url = redact_auth_from_url(url)
     raw_hostname = urlsplit(url).hostname or urlsplit(url).netloc
     reason = error.args[0] if error.args else error

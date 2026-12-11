@@ -46,14 +46,14 @@ def get_build_tracker() -> Generator[BuildTracker, None, None]:
         if root is None:
             root = ctx.enter_context(TempDirectory(kind="build-tracker")).path
             ctx.enter_context(update_env_context_manager(PIP_BUILD_TRACKER=root))
-            logger.debug("Initialized build tracking at %s", root)
+            logger.debug("已在 %s 初始化构建跟踪", root)
 
         with BuildTracker(root) as tracker:
             yield tracker
 
 
 class TrackerId(str):
-    """Uniquely identifying string provided to the build tracker."""
+    "提供给构建跟踪器的唯一标识字符串。"
 
 
 class BuildTracker:
@@ -68,10 +68,10 @@ class BuildTracker:
     def __init__(self, root: str) -> None:
         self._root = root
         self._entries: dict[TrackerId, InstallRequirement] = {}
-        logger.debug("Created build tracker: %s", self._root)
+        logger.debug("已创建构建跟踪器：%s", self._root)
 
     def __enter__(self) -> BuildTracker:
-        logger.debug("Entered build tracker: %s", self._root)
+        logger.debug("已进入构建跟踪器：%s", self._root)
         return self
 
     def __exit__(
@@ -87,7 +87,7 @@ class BuildTracker:
         return os.path.join(self._root, hashed)
 
     def add(self, req: InstallRequirement, key: TrackerId) -> None:
-        """Add an InstallRequirement to build tracking."""
+        "把一个 InstallRequirement 加入构建跟踪。"
 
         # Get the file to write information about this requirement.
         entry_path = self._entry_path(key)
@@ -100,7 +100,7 @@ class BuildTracker:
         except FileNotFoundError:
             pass
         else:
-            message = f"{req.link} is already being built: {contents}"
+            message = f"{req.link} 已经在构建中：{contents}"
             raise LookupError(message)
 
         # If we're here, req should really not be building already.
@@ -111,29 +111,26 @@ class BuildTracker:
             fp.write(str(req))
         self._entries[key] = req
 
-        logger.debug("Added %s to build tracker %r", req, self._root)
+        logger.debug("已把 %s 加入构建跟踪器 %r", req, self._root)
 
     def remove(self, req: InstallRequirement, key: TrackerId) -> None:
-        """Remove an InstallRequirement from build tracking."""
+        "从构建跟踪中移除一个 InstallRequirement。"
 
         # Delete the created file and the corresponding entry.
         os.unlink(self._entry_path(key))
         del self._entries[key]
 
-        logger.debug("Removed %s from build tracker %r", req, self._root)
+        logger.debug("已移除 %s（构建跟踪器 %r）", req, self._root)
 
     def cleanup(self) -> None:
         for key, req in list(self._entries.items()):
             self.remove(req, key)
 
-        logger.debug("Removed build tracker: %r", self._root)
+        logger.debug("已移除构建跟踪器：%r", self._root)
 
     @contextlib.contextmanager
     def track(self, req: InstallRequirement, key: str) -> Generator[None, None, None]:
-        """Ensure that `key` cannot install itself as a setup requirement.
-
-        :raises LookupError: If `key` was already provided in a parent invocation of
-                             the context introduced by this method."""
+        "确保 `key` 不能把自己作为 setup 依赖安装。\n\n        :raises LookupError: 若 `key` 已在本方法引入的上下文的上级调用中\n                             提供过。"
         tracker_id = TrackerId(key)
         self.add(req, tracker_id)
         yield

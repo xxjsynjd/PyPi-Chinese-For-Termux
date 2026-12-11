@@ -1,4 +1,4 @@
-"""Support for installing and building the "wheel" binary package format."""
+"支持安装和构建 “wheel” 二进制包格式。"
 
 from __future__ import annotations
 
@@ -30,10 +30,10 @@ from typing import (
 from zipfile import ZipFile, ZipInfo
 
 from pip._vendor.distlib.scripts import ScriptMaker
-from pip._vendor.distlib.util import get_export_entry
+from pip._vendor.distlib.util import FileOperator, get_export_entry
 from pip._vendor.packaging.utils import canonicalize_name
 
-from pip._internal.exceptions import InstallationError
+from pip._internal.exceptions import BlockedImportError, InstallationError
 from pip._internal.locations import get_major_minor_version
 from pip._internal.metadata import (
     BaseDistribution,
@@ -58,6 +58,10 @@ class File(Protocol):
     dest_path: str
     changed: bool
 
+    @property
+    def written(self) -> bool:
+        pass
+
     def save(self) -> None:
         pass
 
@@ -69,23 +73,19 @@ InstalledCSVRow = tuple[RecordPath, str, int | str]
 
 
 def rehash(path: str, blocksize: int = 1 << 20) -> tuple[str, str]:
-    """Return (encoded_digest, length) for path using hashlib.sha256()"""
+    "使用 hashlib.sha256() 返回路径对应的 (encoded_digest, length)"
     h, length = hash_file(path, blocksize)
     digest = "sha256=" + urlsafe_b64encode(h.digest()).decode("latin1").rstrip("=")
     return (digest, str(length))
 
 
 def csv_io_kwargs(mode: str) -> dict[str, Any]:
-    """Return keyword arguments to properly open a CSV file
-    in the given mode.
-    """
+    "返回以给定模式正确打开 CSV 文件所需的\n    关键字参数。\n    "
     return {"mode": mode, "newline": "", "encoding": "utf-8"}
 
 
 def fix_script(path: str) -> bool:
-    """Replace #!python with #!/path/to/python
-    Return True if file was changed.
-    """
+    "把 #!python 替换为 #!/path/to/python\n    若文件被修改则返回 True。\n    "
     # XXX RECORD hashes will need to be updated
     assert os.path.isfile(path)
 
@@ -118,10 +118,7 @@ def get_entrypoints(dist: BaseDistribution) -> tuple[dict[str, str], dict[str, s
 
 
 def message_about_scripts_not_on_PATH(scripts: Sequence[str]) -> str | None:
-    """Determine if any scripts are not on PATH and format a warning.
-    Returns a warning message if one or more scripts are not on PATH,
-    otherwise None.
-    """
+    "判断是否有脚本不在 PATH 中，并生成警告。\n    若有一个或多个脚本不在 PATH 中则返回警告消息，\n    否则返回 None。\n    "
     if not scripts:
         return None
 
@@ -163,17 +160,16 @@ def message_about_scripts_not_on_PATH(scripts: Sequence[str]) -> str | None:
         if len(sorted_scripts) == 1:
             start_text = f"script {sorted_scripts[0]} is"
         else:
-            start_text = "scripts {} are".format(
+            start_text = "脚本 {} 被".format(
                 ", ".join(sorted_scripts[:-1]) + " and " + sorted_scripts[-1]
             )
 
         msg_lines.append(
-            f"The {start_text} installed in '{parent_dir}' which is not on PATH."
+            f"The {start_text} 安装在 '{parent_dir}' 中，而该目录不在 PATH 中。"
         )
 
     last_line_fmt = (
-        "Consider adding {} to PATH or, if you prefer "
-        "to suppress this warning, use --no-warn-script-location."
+        "可以考虑把 {} 加入 PATH；若想屏蔽该警告，可使用 --no-warn-script-location。"
     )
     if len(msg_lines) == 1:
         msg_lines.append(last_line_fmt.format("this directory"))
@@ -184,8 +180,7 @@ def message_about_scripts_not_on_PATH(scripts: Sequence[str]) -> str | None:
     warn_for_tilde = any(i[0] == "~" for i in path_entries if i)
     if warn_for_tilde:
         tilde_warning_msg = (
-            "NOTE: The current PATH contains path(s) starting with `~`, "
-            "which may not be expanded by all applications."
+            "注意：当前 PATH 中包含以 `~` 开头的路径，并非所有应用都会展开它。"
         )
         msg_lines.append(tilde_warning_msg)
 
@@ -240,14 +235,11 @@ def get_csv_rows_for_installed(
     generated: list[str],
     lib_dir: str,
 ) -> list[InstalledCSVRow]:
-    """
-    :param installed: A map from archive RECORD path to installation RECORD
-        path.
-    """
+    "\n    :param installed: 从归档 RECORD 路径到安装 RECORD 路径的映射。\n    "
     installed_rows: list[InstalledCSVRow] = []
     for row in old_csv_rows:
         if len(row) > 3:
-            logger.warning("RECORD line has more than three elements: %s", row)
+            logger.warning("RECORD 行的元素多于三个：%s", row)
         old_record_path = cast("RecordPath", row[0])
         new_record_path = installed.pop(old_record_path, old_record_path)
         if new_record_path in changed:
@@ -266,10 +258,7 @@ def get_csv_rows_for_installed(
 
 
 def get_console_script_specs(console: dict[str, str]) -> list[str]:
-    """
-    Given the mapping from entrypoint name to callable, return the relevant
-    console script specs.
-    """
+    "\n    给定入口点名到可调用对象的映射，返回相应的\n    控制台脚本规格。\n    "
     # Don't mutate caller's version
     console = console.copy()
 
@@ -348,6 +337,7 @@ class ZipBackedFile:
         self.dest_path = dest_path
         self._zip_file = zip_file
         self.changed = False
+        self.written = False
 
     def _getinfo(self) -> ZipInfo:
         return self._zip_file.getinfo(self.src_record_path)
@@ -369,6 +359,7 @@ class ZipBackedFile:
         # optimization: the file is created by open(),
         # skip the decompression when there is 0 bytes to decompress.
         with open(self.dest_path, "wb") as dest:
+            self.written = True
             if zipinfo.file_size > 0:
                 with self._zip_file.open(zipinfo) as f:
                     blocksize = min(zipinfo.file_size, 1024 * 1024)
@@ -385,6 +376,10 @@ class ScriptFile:
         self.dest_path = self._file.dest_path
         self.changed = False
 
+    @property
+    def written(self) -> bool:
+        return self._file.written
+
     def save(self) -> None:
         self._file.save()
         self.changed = fix_script(self.dest_path)
@@ -393,10 +388,7 @@ class ScriptFile:
 class MissingCallableSuffix(InstallationError):
     def __init__(self, entry_point: str) -> None:
         super().__init__(
-            f"Invalid script entry point: {entry_point} - A callable "
-            "suffix is required. See https://packaging.python.org/"
-            "specifications/entry-points/#use-for-scripts for more "
-            "information."
+            f"无效的脚本入口点：{entry_point} —— 必须提供可调用对象后缀。更多信息见 https://packaging.python.org/specifications/entry-points/#use-for-scripts"
         )
 
 
@@ -415,27 +407,144 @@ def _raise_for_invalid_entrypoint(specification: str, scripts_dir: str) -> None:
     resolves_to_scripts_dir = os.path.abspath(dest) == os.path.abspath(scripts_dir)
     if resolves_to_scripts_dir or not is_within_directory(scripts_dir, dest):
         raise InstallationError(
-            f"Invalid script entry point name {entry.name!r}: the script "
-            f"would be installed outside the scripts directory ({scripts_dir})."
+            f"无效的脚本入口点名称 {entry.name!r}：该脚本会被安装到脚本目录之外（{scripts_dir})."
         )
 
 
 class PipScriptMaker(ScriptMaker):
     # Override distlib's default script template with one that
     # doesn't import `re` module, allowing scripts to load faster.
-    script_template = textwrap.dedent("""\
-        import sys
-        from %(module)s import %(import_name)s
-        if __name__ == '__main__':
-            sys.argv[0] = sys.argv[0].removesuffix('.exe')
-            sys.exit(%(func)s())
-""")
+    script_template = textwrap.dedent("        import sys\n        from %(module)s import %(import_name)s\n        if __name__ == '__main__':\n            sys.argv[0] = sys.argv[0].removesuffix('.exe')\n            sys.exit(%(func)s())\n")
 
     def make(
         self, specification: str, options: dict[str, Any] | None = None
     ) -> list[str]:
         _raise_for_invalid_entrypoint(specification, self.target_dir)
         return super().make(specification, options)
+
+
+class _WheelInstallRecord:
+    "记录恢复被中断安装所需的文件与元数据。"
+
+    def __init__(self, info_dir: str, lib_dir: str) -> None:
+        self.info_dir = info_dir
+        self.lib_dir = lib_dir
+        self.installed: dict[RecordPath, RecordPath] = {}
+        self.generated: list[str] = []
+        self.script_fileop = FileOperator()
+        self.script_fileop.record = True
+        self.started = False
+
+    def written_paths(self) -> set[str]:
+        "返回到目前为止已写入的文件，包括未完成的副本与脚本。"
+        paths = {os.path.join(self.lib_dir, path) for path in self.installed.values()}
+        paths.update(self.generated)
+        paths.update(self.script_fileop.files_written)
+        return paths
+
+
+@contextlib.contextmanager
+def _generate_file(
+    path: str, file_mode: int, **kwargs: Any
+) -> Generator[BinaryIO, None, None]:
+    "以原子方式写入元数据，并设置所请求的权限。"
+    temporary_path = None
+    try:
+        with adjacent_tmp_file(path, **kwargs) as f:
+            temporary_path = f.name
+            yield f
+
+        os.chmod(f.name, file_mode)
+        replace(f.name, path)
+    except BaseException:
+        if temporary_path is not None:
+            with contextlib.suppress(FileNotFoundError):
+                os.unlink(temporary_path)
+        raise
+
+
+def _write_recovery_record(wheel_zip: ZipFile, record: _WheelInstallRecord) -> None:
+    "为已写入的文件写出可读的元数据与卸载记录。"
+    info_dir, lib_dir = record.info_dir, record.lib_dir
+    file_mode = 0o666 & ~current_umask()
+
+    recovery_paths = {
+        _fs_to_record_path(path, lib_dir) for path in record.written_paths()
+    }
+
+    dest_info_dir = os.path.join(lib_dir, info_dir)
+    ensure_dir(dest_info_dir)
+    metadata_path = os.path.join(dest_info_dir, "METADATA")
+    with _generate_file(metadata_path, file_mode) as metadata_file:
+        metadata_file.write(wheel_zip.read(f"{info_dir}/METADATA"))
+    recovery_paths.add(_fs_to_record_path(metadata_path, lib_dir))
+
+    # Uninstall must not infer wrappers that were never generated.
+    with contextlib.suppress(FileNotFoundError):
+        os.unlink(os.path.join(dest_info_dir, "entry_points.txt"))
+
+    record_path = os.path.join(dest_info_dir, "RECORD")
+    recovery_paths.add(_fs_to_record_path(record_path, lib_dir))
+    with _generate_file(record_path, file_mode, **csv_io_kwargs("w")) as record_file:
+        writer = csv.writer(cast("IO[str]", record_file))
+        writer.writerows((path, "", "") for path in sorted(recovery_paths))
+
+
+@contextlib.contextmanager
+def _record_wheel_installation(
+    wheel_zip: ZipFile, name: str, scheme: Scheme, *, rollback_on_error: bool = False
+) -> Generator[_WheelInstallRecord, None, None]:
+    "提供文件日志，并恢复因导入被阻塞而中断的写入。"
+    info_dir, metadata = parse_wheel(wheel_zip, name)
+    lib_dir = scheme.purelib if wheel_root_is_purelib(metadata) else scheme.platlib
+    record = _WheelInstallRecord(info_dir, lib_dir)
+
+    try:
+        yield record
+    except BlockedImportError as error:
+        # A blocked preparation step must leave an existing install alone.
+        if not record.started:
+            raise
+
+        if rollback_on_error:
+            # Remove replacement files before the previous installation is restored.
+            try:
+                for path in record.written_paths():
+                    with contextlib.suppress(FileNotFoundError):
+                        os.unlink(path)
+
+                # Empty dist-info directories still look like installed distributions.
+                for directory, _, _ in os.walk(
+                    os.path.join(lib_dir, info_dir), topdown=False
+                ):
+                    with contextlib.suppress(OSError):
+                        os.rmdir(directory)
+            except (OSError, BlockedImportError) as cleanup_error:
+                raise BlockedImportError(
+                    f"无法移除以下对象未完成的安装：{name!r}: {cleanup_error}\n{error}"
+                ) from cleanup_error
+
+            raise
+
+        try:
+            _write_recovery_record(wheel_zip, record)
+        except (OSError, BlockedImportError) as recovery_error:
+            raise BlockedImportError(
+                f"无法为以下对象写入恢复元数据：{name!r} at {os.path.join(lib_dir, info_dir)!r}: {recovery_error}\n{error}"
+            ) from recovery_error
+
+        raise BlockedImportError(
+            f"以下对象的安装{name!r} 被中断，包可能已损坏。请运行 'pip uninstall {name}' 将其移除。{error}"
+        ) from error
+
+
+def _compile_wheel_file(path: str) -> bool:
+    "当可选编译需要被阻塞或不可用的导入时，跳过编译。"
+    try:
+        return compileall.compile_file(path, force=True, quiet=True)
+    except (BlockedImportError, ImportError) as error:
+        logger.debug("跳过 %s 的字节码编译：%s", path, error)
+        return False
 
 
 def _install_wheel(  # noqa: C901, PLR0915 function is too long
@@ -448,14 +557,14 @@ def _install_wheel(  # noqa: C901, PLR0915 function is too long
     direct_url: DirectUrl | None = None,
     requested: bool = False,
     script_executable: str | None = None,
+    *,
+    record: _WheelInstallRecord,
 ) -> None:
     """Install a wheel.
 
     :param name: Name of the project to install
     :param wheel_zip: open ZipFile for wheel being installed
     :param scheme: Distutils scheme dictating the install directories
-    :param req_description: String used in place of the requirement, for
-        logging
     :param pycompile: Whether to byte-compile installed Python files
     :param warn_script_location: Whether to check that scripts are installed
         into a directory on PATH
@@ -465,25 +574,20 @@ def _install_wheel(  # noqa: C901, PLR0915 function is too long
           Wheel-Version
         * when the .dist-info dir does not match the wheel
     """
-    info_dir, metadata = parse_wheel(wheel_zip, name)
-
-    if wheel_root_is_purelib(metadata):
-        lib_dir = scheme.purelib
-    else:
-        lib_dir = scheme.platlib
+    info_dir, lib_dir = record.info_dir, record.lib_dir
 
     # Record details of the files moved
     #   installed = files copied from the wheel to the destination
     #   changed = files changed while installing (scripts #! line typically)
-    #   generated = files newly generated during the install (script wrappers)
-    installed: dict[RecordPath, RecordPath] = {}
+    #   generated = scripts and installation metadata generated during the install
+    installed = record.installed
     changed: set[RecordPath] = set()
-    generated: list[str] = []
+    generated = record.generated
 
     def record_installed(
         srcfile: RecordPath, destfile: str, modified: bool = False
     ) -> None:
-        """Map archive RECORD paths to installation RECORD paths."""
+        "把归档 RECORD 路径映射为安装 RECORD 路径。"
         newpath = _fs_to_record_path(destfile, lib_dir)
         installed[srcfile] = newpath
         if modified:
@@ -495,8 +599,7 @@ def _install_wheel(  # noqa: C901, PLR0915 function is too long
     def assert_no_path_traversal(dest_dir_path: str, target_path: str) -> None:
         if not is_within_directory(dest_dir_path, target_path):
             message = (
-                "The wheel {!r} has a file {!r} trying to install"
-                " outside the target directory {!r}"
+                "wheel {!r} 中的文件 {!r} 试图安装到目标目录 {!r} 之外"
             )
             raise InstallationError(
                 message.format(wheel_path, target_path, dest_dir_path)
@@ -524,8 +627,7 @@ def _install_wheel(  # noqa: C901, PLR0915 function is too long
                 _, scheme_key, dest_subpath = normed_path.split(os.path.sep, 2)
             except ValueError:
                 message = (
-                    f"Unexpected file in {wheel_path}: {record_path!r}. .data directory"
-                    " contents should be named like: '<scheme key>/<path>'."
+                    f"以下位置中发现意外文件：{wheel_path}: {record_path!r}。.data 目录的内容应按这样的名称组织：'<方案键>/<路径>'。"
                 )
                 raise InstallationError(message)
 
@@ -534,10 +636,7 @@ def _install_wheel(  # noqa: C901, PLR0915 function is too long
             except KeyError:
                 valid_scheme_keys = ", ".join(sorted(scheme_paths))
                 message = (
-                    f"Unknown scheme key used in {wheel_path}: {scheme_key} "
-                    f"(for file {record_path!r}). .data directory contents "
-                    f"should be in subdirectories named with a valid scheme "
-                    f"key ({valid_scheme_keys})"
+                    f"以下位置使用了未知的方案键：{wheel_path}: {scheme_key} (for file {record_path!r}）。.data 目录的内容应放在以有效方案键命名的子目录中（{valid_scheme_keys})"
                 )
                 raise InstallationError(message)
 
@@ -599,6 +698,8 @@ def _install_wheel(  # noqa: C901, PLR0915 function is too long
     script_scheme_files = map(ScriptFile, script_scheme_files)
     files = chain(files, script_scheme_files)
 
+    # File saves may unlink old files before creating replacements.
+    record.started = True
     existing_parents = set()
     for file in files:
         # directory creation is lazy and after file filtering
@@ -608,7 +709,14 @@ def _install_wheel(  # noqa: C901, PLR0915 function is too long
         if parent_dir not in existing_parents:
             ensure_dir(parent_dir)
             existing_parents.add(parent_dir)
-        file.save()
+
+        try:
+            file.save()
+        except BlockedImportError:
+            if file.written:
+                record_installed(file.src_record_path, file.dest_path, True)
+            raise
+
         record_installed(file.src_record_path, file.dest_path, file.changed)
 
     def pyc_source_file_paths() -> Generator[str, None, None]:
@@ -625,7 +733,7 @@ def _install_wheel(  # noqa: C901, PLR0915 function is too long
             yield full_installed_path
 
     def pyc_output_path(path: str) -> str:
-        """Return the path the pyc file would have been written to."""
+        "返回 pyc 文件本应被写入的路径。"
         return importlib.util.cache_from_source(path)
 
     # Compile all of the pyc files for the installed files
@@ -636,7 +744,7 @@ def _install_wheel(  # noqa: C901, PLR0915 function is too long
             with warnings.catch_warnings():
                 warnings.filterwarnings("ignore")
                 for path in pyc_source_file_paths():
-                    success = compileall.compile_file(path, force=True, quiet=True)
+                    success = _compile_wheel_file(path)
                     if success:
                         pyc_path = pyc_output_path(path)
                         assert os.path.exists(pyc_path)
@@ -646,7 +754,8 @@ def _install_wheel(  # noqa: C901, PLR0915 function is too long
                         record_installed(pyc_record_path, pyc_path)
         logger.debug(stdout.getvalue())
 
-    maker = PipScriptMaker(None, scheme.scripts)
+    # Track scripts even if generation fails before returning their paths.
+    maker = PipScriptMaker(None, scheme.scripts, fileop=record.script_fileop)
 
     # Embed the target environment's interpreter in console-script launchers
     # rather than the one running pip, so an in-process install into another
@@ -684,26 +793,18 @@ def _install_wheel(  # noqa: C901, PLR0915 function is too long
             logger.warning(msg)
 
     generated_file_mode = 0o666 & ~current_umask()
-
-    @contextlib.contextmanager
-    def _generate_file(path: str, **kwargs: Any) -> Generator[BinaryIO, None, None]:
-        with adjacent_tmp_file(path, **kwargs) as f:
-            yield f
-        os.chmod(f.name, generated_file_mode)
-        replace(f.name, path)
-
     dest_info_dir = os.path.join(lib_dir, info_dir)
 
     # Record pip as the installer
     installer_path = os.path.join(dest_info_dir, "INSTALLER")
-    with _generate_file(installer_path) as installer_file:
+    with _generate_file(installer_path, generated_file_mode) as installer_file:
         installer_file.write(b"pip\n")
     generated.append(installer_path)
 
     # Record the PEP 610 direct URL reference
     if direct_url is not None:
         direct_url_path = os.path.join(dest_info_dir, DIRECT_URL_METADATA_NAME)
-        with _generate_file(direct_url_path) as direct_url_file:
+        with _generate_file(direct_url_path, generated_file_mode) as direct_url_file:
             direct_url_file.write(direct_url.to_json().encode("utf-8"))
         generated.append(direct_url_path)
 
@@ -717,9 +818,10 @@ def _install_wheel(  # noqa: C901, PLR0915 function is too long
     record_text = distribution.read_text("RECORD")
     record_rows = list(csv.reader(record_text.splitlines()))
 
+    # RECORD generation consumes its input; recovery still needs the journal.
     rows = get_csv_rows_for_installed(
         record_rows,
-        installed=installed,
+        installed=installed.copy(),
         changed=changed,
         generated=generated,
         lib_dir=lib_dir,
@@ -728,7 +830,9 @@ def _install_wheel(  # noqa: C901, PLR0915 function is too long
     # Record details of all files installed
     record_path = os.path.join(dest_info_dir, "RECORD")
 
-    with _generate_file(record_path, **csv_io_kwargs("w")) as record_file:
+    with _generate_file(
+        record_path, generated_file_mode, **csv_io_kwargs("w")
+    ) as record_file:
         # Explicitly cast to typing.IO[str] as a workaround for the mypy error:
         # "writer" has incompatible type "BinaryIO"; expected "_Writer"
         writer = csv.writer(cast("IO[str]", record_file))
@@ -754,9 +858,16 @@ def install_wheel(
     direct_url: DirectUrl | None = None,
     requested: bool = False,
     script_executable: str | None = None,
+    *,
+    rollback_on_error: bool = False,
 ) -> None:
     with ZipFile(wheel_path, allowZip64=True) as z:
-        with req_error_context(req_description):
+        with (
+            req_error_context(req_description),
+            _record_wheel_installation(
+                z, name, scheme, rollback_on_error=rollback_on_error
+            ) as record,
+        ):
             _install_wheel(
                 name=name,
                 wheel_zip=z,
@@ -767,4 +878,5 @@ def install_wheel(
                 direct_url=direct_url,
                 requested=requested,
                 script_executable=script_executable,
+                record=record,
             )

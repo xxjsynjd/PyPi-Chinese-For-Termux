@@ -73,10 +73,7 @@ else:
 
 
 def _looks_like_bpo_44860() -> bool:
-    """The resolution to bpo-44860 will change this incorrect platlib.
-
-    See <https://bugs.python.org/issue44860>.
-    """
+    "对 bpo-44860 的解决方案会改变这个不正确的 platlib。\n\n    见 <https://bugs.python.org/issue44860>。\n    "
     from distutils.command.install import INSTALL_SCHEMES
 
     try:
@@ -98,10 +95,7 @@ def _looks_like_red_hat_patched_platlib_purelib(scheme: dict[str, str]) -> bool:
 
 @functools.cache
 def _looks_like_red_hat_lib() -> bool:
-    """Red Hat patches platlib in unix_prefix and unix_home, but not purelib.
-
-    This is the only way I can see to tell a Red Hat-patched Python.
-    """
+    "Red Hat 在 unix_prefix 与 unix_home 中修改了 platlib，但没有修改 purelib。\n\n    这是我能想到的、识别打过 Red Hat 补丁的 Python 的唯一办法。\n    "
     from distutils.command.install import INSTALL_SCHEMES
 
     return all(
@@ -113,7 +107,7 @@ def _looks_like_red_hat_lib() -> bool:
 
 @functools.cache
 def _looks_like_debian_scheme() -> bool:
-    """Debian adds two additional schemes."""
+    "Debian 增加了两个额外的方案。"
     from distutils.command.install import INSTALL_SCHEMES
 
     return "deb_system" in INSTALL_SCHEMES and "unix_local" in INSTALL_SCHEMES
@@ -141,11 +135,7 @@ def _looks_like_red_hat_scheme() -> bool:
 
 @functools.cache
 def _looks_like_slackware_scheme() -> bool:
-    """Slackware patches sysconfig but fails to patch distutils and site.
-
-    Slackware changes sysconfig's user scheme to use ``"lib64"`` for the lib
-    path, but does not do the same to the site module.
-    """
+    "Slackware 修改了 sysconfig，但没有修改 distutils 与 site。\n\n    Slackware 把 sysconfig 的用户方案中的 lib 路径改为 ``\"lib64\"``，\n    却没有对 site 模块做同样的修改。\n    "
     if user_site is None:  # User-site not available.
         return False
     try:
@@ -177,9 +167,7 @@ def _looks_like_msys2_mingw_scheme() -> bool:
 def _warn_mismatched(old: pathlib.Path, new: pathlib.Path, *, key: str) -> None:
     issue_url = "https://github.com/pypa/pip/issues/10151"
     message = (
-        "Value for %s does not match. Please report this to <%s>"
-        "\ndistutils: %s"
-        "\nsysconfig: %s"
+        "%s 的取值不匹配。请将此问题报告给 <%s>\ndistutils：%s\nsysconfig：%s"
     )
     logger.log(_MISMATCH_LEVEL, message, key, issue_url, old, new)
 
@@ -358,10 +346,7 @@ def get_scheme(
     if any(default_old[k] != getattr(old, k) for k in SCHEME_KEYS):
         deprecated(
             reason=(
-                "Configuring installation scheme with distutils config files "
-                "is deprecated and will no longer work in the near future. If you "
-                "are using a Homebrew or Linuxbrew Python, please see discussion "
-                "at https://github.com/Homebrew/homebrew-core/issues/76621"
+                "使用 distutils 配置文件来配置安装方案已被弃用，不久的将来将不再有效。若你使用的是 Homebrew 或 Linuxbrew 的 Python，请参阅 https://github.com/Homebrew/homebrew-core/issues/76621 中的讨论"
             ),
             replacement=None,
             gone_in=None,
@@ -409,7 +394,7 @@ def _looks_like_deb_system_dist_packages(value: str) -> bool:
 
 
 def get_purelib() -> str:
-    """Return the default pure-Python lib location."""
+    "返回默认的纯 Python 库位置。"
     new = _sysconfig.get_purelib()
     if _USE_SYSCONFIG:
         return new
@@ -423,7 +408,7 @@ def get_purelib() -> str:
 
 
 def get_platlib() -> str:
-    """Return the default platform-shared lib location."""
+    "返回默认的平台共享库位置。"
     new = _sysconfig.get_platlib()
     if _USE_SYSCONFIG:
         return new

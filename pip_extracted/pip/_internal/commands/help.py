@@ -6,10 +6,9 @@ from pip._internal.exceptions import CommandError
 
 
 class HelpCommand(Command):
-    """Show help for commands"""
+    "显示命令帮助"
 
-    usage = """
-      %prog <command>"""
+    usage = "\n      %prog <command>"
     ignore_require_venv = True
 
     def run(self, options: Values, args: list[str]) -> int:
@@ -28,9 +27,9 @@ class HelpCommand(Command):
         if cmd_name not in commands_dict:
             guess = get_similar_commands(cmd_name)
 
-            msg = [f'unknown command "{cmd_name}"']
+            msg = [f"未知命令 \"{cmd_name}\""]
             if guess:
-                msg.append(f'maybe you meant "{guess}"')
+                msg.append(f"你是不是想输入 \"{guess}\"")
 
             raise CommandError(" - ".join(msg))
 

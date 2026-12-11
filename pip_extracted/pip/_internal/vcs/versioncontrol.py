@@ -1,4 +1,4 @@
-"""Handles all VCS (version control) support"""
+"处理所有 VCS（版本控制）支持"
 
 from __future__ import annotations
 
@@ -42,9 +42,7 @@ AuthInfo = tuple[str | None, str | None]
 
 
 def is_url(name: str) -> bool:
-    """
-    Return true if the name looks like a URL.
-    """
+    "\n    若名称看起来像 URL 则返回 true。\n    "
     scheme = urllib.parse.urlsplit(name).scheme
     if not scheme:
         return False
@@ -54,13 +52,7 @@ def is_url(name: str) -> bool:
 def make_vcs_requirement_url(
     repo_url: str, rev: str, project_name: str, subdir: str | None = None
 ) -> str:
-    """
-    Return the URL for a VCS requirement.
-
-    Args:
-      repo_url: the remote VCS url, with any needed VCS prefix (e.g. "git+").
-      project_name: the (unescaped) project name.
-    """
+    "\n    返回 VCS 依赖要求的 URL。\n\n    参数：\n      repo_url：远程 VCS url，带有所需的 VCS 前缀（例如 \"git+\"）。\n      project_name：（未转义的）项目名。\n    "
     quoted_rev = urllib.parse.quote(rev, "/")
     egg_project_name = project_name.replace("-", "_")
     req = f"{repo_url}@{quoted_rev}#egg={egg_project_name}"
@@ -73,11 +65,7 @@ def make_vcs_requirement_url(
 def find_path_to_project_root_from_repo_root(
     location: str, repo_root: str
 ) -> str | None:
-    """
-    Find the the Python project's root by searching up the filesystem from
-    `location`. Return the path to project root relative to `repo_root`.
-    Return None if the project root is `repo_root`, or cannot be found.
-    """
+    "\n    从 `location` 开始向上搜索文件系统，找到 Python 项目的根目录。\n    返回相对于 `repo_root` 的项目根路径。\n    若项目根就是 `repo_root`，或无法找到，则返回 None。\n    "
     # find project root.
     orig_location = location
     while not is_installable_dir(location):
@@ -87,8 +75,7 @@ def find_path_to_project_root_from_repo_root(
             # We've traversed up to the root of the filesystem without
             # finding a Python project.
             logger.warning(
-                "Could not find a Python project for directory %s (tried all "
-                "parent directories)",
+                "无法为目录 %s 找到 Python 项目（已尝试所有上级目录）",
                 orig_location,
             )
             return None
@@ -111,15 +98,7 @@ class RemoteNotValidError(Exception):
 
 @dataclass(frozen=True)
 class RevOptions:
-    """
-    Encapsulates a VCS-specific revision to install, along with any VCS
-    install options.
-
-    Args:
-        vc_class: a VersionControl subclass.
-        rev: the name of the revision to install.
-        extra_args: a list of extra options.
-    """
+    "\n    封装要安装的 VCS 特有修订，以及任何 VCS\n    安装选项。\n\n    参数：\n        vc_class：VersionControl 子类。\n        rev：要安装的修订名。\n        extra_args：额外选项列表。\n    "
 
     vc_class: type[VersionControl]
     rev: str | None = None
@@ -137,9 +116,7 @@ class RevOptions:
         return self.rev
 
     def to_args(self) -> CommandArgs:
-        """
-        Return the VCS-specific command arguments.
-        """
+        "\n        返回 VCS 特有的命令参数。\n        "
         args: CommandArgs = []
         rev = self.arg_rev
         if rev is not None:
@@ -152,15 +129,10 @@ class RevOptions:
         if not self.rev:
             return ""
 
-        return f" (to revision {self.rev})"
+        return f"（目标修订 {self.rev})"
 
     def make_new(self, rev: str) -> RevOptions:
-        """
-        Make a copy of the current instance, but with a new rev.
-
-        Args:
-          rev: the name of the revision for the new object.
-        """
+        "\n        复制当前实例，但使用新的修订。\n\n        参数：\n          rev：新对象使用的修订名。\n        "
         return self.vc_class.make_rev_options(rev, extra_args=self.extra_args)
 
 
@@ -194,27 +166,24 @@ class VcsSupport:
 
     def register(self, cls: type[VersionControl]) -> None:
         if not hasattr(cls, "name"):
-            logger.warning("Cannot register VCS %s", cls.__name__)
+            logger.warning("无法注册 VCS %s", cls.__name__)
             return
         if cls.name not in self._registry:
             self._registry[cls.name] = cls()
-            logger.debug("Registered VCS backend: %s", cls.name)
+            logger.debug("已注册 VCS 后端：%s", cls.name)
 
     def unregister(self, name: str) -> None:
         if name in self._registry:
             del self._registry[name]
 
     def get_backend_for_dir(self, location: str) -> VersionControl | None:
-        """
-        Return a VersionControl object if a repository of that type is found
-        at the given directory.
-        """
+        "\n        若在给定目录中找到该类型的仓库，则返回 VersionControl 对象。\n        "
         vcs_backends = {}
         for vcs_backend in self._registry.values():
             repo_path = vcs_backend.get_repository_root(location)
             if not repo_path:
                 continue
-            logger.debug("Determine that %s uses VCS: %s", location, vcs_backend.name)
+            logger.debug("判定 %s 使用的 VCS：%s", location, vcs_backend.name)
             vcs_backends[repo_path] = vcs_backend
 
         if not vcs_backends:
@@ -228,18 +197,14 @@ class VcsSupport:
         return vcs_backends[inner_most_repo_path]
 
     def get_backend_for_scheme(self, scheme: str) -> VersionControl | None:
-        """
-        Return a VersionControl object or None.
-        """
+        "\n        返回一个 VersionControl 对象或 None。\n        "
         for vcs_backend in self._registry.values():
             if scheme in vcs_backend.schemes:
                 return vcs_backend
         return None
 
     def get_backend(self, name: str) -> VersionControl | None:
-        """
-        Return a VersionControl object or None.
-        """
+        "\n        返回一个 VersionControl 对象或 None。\n        "
         name = name.lower()
         return self._registry.get(name)
 
@@ -259,25 +224,17 @@ class VersionControl:
 
     @classmethod
     def should_add_vcs_url_prefix(cls, remote_url: str) -> bool:
-        """
-        Return whether the vcs prefix (e.g. "git+") should be added to a
-        repository's remote url when used in a requirement.
-        """
+        "\n        返回在依赖要求中使用时，是否应给仓库的远程 url 加上\n        vcs 前缀（例如 \"git+\"）。\n        "
         return not remote_url.lower().startswith(f"{cls.name}:")
 
     @classmethod
     def get_subdirectory(cls, location: str) -> str | None:
-        """
-        Return the path to Python project root, relative to the repo root.
-        Return None if the project root is in the repo root.
-        """
+        "\n        返回相对于仓库根目录的 Python 项目根路径。\n        若项目根目录就是仓库根目录，则返回 None。\n        "
         return None
 
     @classmethod
     def get_requirement_revision(cls, repo_dir: str) -> str:
-        """
-        Return the revision string that should be used in a requirement.
-        """
+        "\n        返回应在依赖要求中使用的修订字符串。\n        "
         return cls.get_revision(repo_dir)
 
     @classmethod
@@ -306,12 +263,7 @@ class VersionControl:
 
     @staticmethod
     def get_base_rev_args(rev: str) -> list[str]:
-        """
-        Return the base revision arguments for a vcs command.
-
-        Args:
-          rev: the name of a revision to install.  Cannot be None.
-        """
+        "\n        返回 vcs 命令的基础修订参数。\n\n        参数：\n          rev：要安装的修订名。不能为 None。\n        "
         raise NotImplementedError
 
     def is_immutable_rev_checkout(self, url: str, dest: str) -> bool:
@@ -331,21 +283,12 @@ class VersionControl:
     def make_rev_options(
         cls, rev: str | None = None, extra_args: CommandArgs | None = None
     ) -> RevOptions:
-        """
-        Return a RevOptions object.
-
-        Args:
-          rev: the name of a revision to install.
-          extra_args: a list of extra options.
-        """
+        "\n        返回一个 RevOptions 对象。\n\n        参数：\n          rev：要安装的修订名。\n          extra_args：额外选项列表。\n        "
         return RevOptions(cls, rev, extra_args=extra_args or [])
 
     @classmethod
     def _is_local_repository(cls, repo: str) -> bool:
-        """
-        posix absolute paths start with os.path.sep,
-        win32 ones start with drive (like c:\\folder)
-        """
+        "\n        posix 绝对路径以 os.path.sep 开头，\n        win32 的则以盘符开头（如 c:\\folder）\n        "
         drive, tail = os.path.splitdrive(repo)
         return repo.startswith(os.path.sep) or bool(drive)
 
@@ -372,18 +315,11 @@ class VersionControl:
 
     @classmethod
     def get_url_rev_and_auth(cls, url: str) -> tuple[str, str | None, AuthInfo]:
-        """
-        Parse the repository URL to use, and return the URL, revision,
-        and auth info to use.
-
-        Returns: (url, rev, (username, password)).
-        """
+        "\n        解析要使用的仓库 URL，并返回 URL、修订\n        以及要使用的认证信息。\n\n        返回：(url, rev, (username, password))。\n        "
         scheme, netloc, path, query, frag = urllib.parse.urlsplit(url)
         if "+" not in scheme:
             raise ValueError(
-                f"Sorry, {url!r} is a malformed VCS url. "
-                "The format is <vcs>+<protocol>://<url>, "
-                "e.g. svn+http://myrepo/svn/MyApp#egg=MyApp"
+                f"Sorry, {url!r} 是格式不正确的 VCS url。格式为 <vcs>+<protocol>://<url>，例如 svn+http://myrepo/svn/MyApp#egg=MyApp"
             )
         # Remove the vcs prefix.
         scheme = scheme.split("+", 1)[1]
@@ -393,9 +329,7 @@ class VersionControl:
             path, rev = path.rsplit("@", 1)
             if not rev:
                 raise InstallationError(
-                    f"The URL {url!r} has an empty revision (after @) "
-                    "which is not supported. Include a revision after @ "
-                    "or remove @ from the URL."
+                    f"The URL {url!r} 的修订为空（@ 之后为空），不受支持。请在 @ 之后包含修订，或从 URL 中移除 @。"
                 )
             rev = urllib.parse.unquote(rev)
         url = urllib.parse.urlunsplit((scheme, netloc, path, query, ""))
@@ -403,16 +337,11 @@ class VersionControl:
 
     @staticmethod
     def make_rev_args(username: str | None, password: HiddenText | None) -> CommandArgs:
-        """
-        Return the RevOptions "extra arguments" to use in obtain().
-        """
+        "\n        返回 obtain() 中使用的 RevOptions “额外参数”。\n        "
         return []
 
     def get_url_rev_options(self, url: HiddenText) -> tuple[HiddenText, RevOptions]:
-        """
-        Return the URL and RevOptions object to use in obtain(),
-        as a tuple (url, rev_options).
-        """
+        "\n        返回 obtain() 中使用的 URL 与 RevOptions 对象，\n        形式为元组 (url, rev_options)。\n        "
         secret_url, rev, user_pass = self.get_url_rev_and_auth(url.secret)
         username, secret_password = user_pass
         password: HiddenText | None = None
@@ -425,31 +354,18 @@ class VersionControl:
 
     @staticmethod
     def normalize_url(url: str) -> str:
-        """
-        Normalize a URL for comparison by unquoting it and removing any
-        trailing slash.
-        """
+        "\n    通过解码并去掉末尾斜杠来规范化 URL，以便比较。\n    "
         return urllib.parse.unquote(url).rstrip("/")
 
     @classmethod
     def compare_urls(cls, url1: str, url2: str) -> bool:
-        """
-        Compare two repo URLs for identity, ignoring incidental differences.
-        """
+        "\n    比较两个仓库 URL 是否相同，忽略无关差异。\n    "
         return cls.normalize_url(url1) == cls.normalize_url(url2)
 
     def fetch_new(
         self, dest: str, url: HiddenText, rev_options: RevOptions, verbosity: int
     ) -> None:
-        """
-        Fetch a revision from a repository, in the case that this is the
-        first fetch from the repository.
-
-        Args:
-          dest: the directory to fetch the repository to.
-          rev_options: a RevOptions object.
-          verbosity: verbosity level.
-        """
+        "\n    在首次从仓库获取的情况下，从仓库获取一个修订。\n\n    参数：\n      dest：要把仓库获取到的目录。\n      rev_options：一个 RevOptions 对象。\n      verbosity：详细程度。\n    "
         raise NotImplementedError
 
     def switch(
@@ -459,12 +375,7 @@ class VersionControl:
         rev_options: RevOptions,
         verbosity: int = 0,
     ) -> None:
-        """
-        Switch the repo at ``dest`` to point to ``URL``.
-
-        Args:
-          rev_options: a RevOptions object.
-        """
+        "\n    把 ``dest`` 处的仓库切换为指向 ``URL``。\n\n    参数：\n      rev_options：一个 RevOptions 对象。\n    "
         raise NotImplementedError
 
     def update(
@@ -474,23 +385,12 @@ class VersionControl:
         rev_options: RevOptions,
         verbosity: int = 0,
     ) -> None:
-        """
-        Update an already-existing repo to the given ``rev_options``.
-
-        Args:
-          rev_options: a RevOptions object.
-        """
+        "\n    把已存在的仓库更新到给定的 ``rev_options``。\n\n    参数：\n      rev_options：一个 RevOptions 对象。\n    "
         raise NotImplementedError
 
     @classmethod
     def is_commit_id_equal(cls, dest: str, name: str | None) -> bool:
-        """
-        Return whether the id of the current commit equals the given name.
-
-        Args:
-          dest: the repository directory.
-          name: a string name.
-        """
+        "\n        返回当前提交的 id 是否等于给定名称。\n\n        参数：\n          dest：仓库目录。\n          name：字符串名称。\n        "
         raise NotImplementedError
 
     def obtain(self, dest: str, url: HiddenText, verbosity: int) -> None:
@@ -513,60 +413,60 @@ class VersionControl:
             existing_url = self.get_remote_url(dest)
             if self.compare_urls(existing_url, url.secret):
                 logger.debug(
-                    "%s in %s exists, and has correct URL (%s)",
+                    "%s 在 %s 中存在，且 URL 正确（%s）",
                     self.repo_name.title(),
                     display_path(dest),
                     url,
                 )
                 if not self.is_commit_id_equal(dest, rev_options.rev):
                     logger.info(
-                        "Updating %s %s%s",
+                        "正在更新 %s %s%s",
                         display_path(dest),
                         self.repo_name,
                         rev_display,
                     )
                     self.update(dest, url, rev_options, verbosity=verbosity)
                 else:
-                    logger.info("Skipping because already up-to-date.")
+                    logger.info("已是最新，跳过。")
                 return
 
             logger.warning(
-                "%s %s in %s exists with URL %s",
+                "%s %s 位于 %s，其 URL 为 %s",
                 self.name,
                 self.repo_name,
                 display_path(dest),
                 existing_url,
             )
-            prompt = ("(s)witch, (i)gnore, (w)ipe, (b)ackup ", ("s", "i", "w", "b"))
+            prompt = ("(s)witch 切换、(i)gnore 忽略、(w)ipe 清空、(b)ackup 备份 ", ("s", "i", "w", "b"))
         else:
             logger.warning(
-                "Directory %s already exists, and is not a %s %s.",
+                "目录 %s 已存在，且不是 %s %s。",
                 dest,
                 self.name,
                 self.repo_name,
             )
             # https://github.com/python/mypy/issues/1174
-            prompt = ("(i)gnore, (w)ipe, (b)ackup ", ("i", "w", "b"))  # type: ignore
+            prompt = ("(i)gnore 忽略、(w)ipe 清空、(b)ackup 备份 ", ("i", "w", "b"))  # type: ignore
 
         logger.warning(
-            "The plan is to install the %s repository %s",
+            "计划安装 %s 仓库 %s",
             self.name,
             url,
         )
-        response = ask_path_exists(f"What to do?  {prompt[0]}", prompt[1])
+        response = ask_path_exists(f"要怎么做？  {prompt[0]}", prompt[1])
 
         if response == "a":
             sys.exit(-1)
 
         if response == "w":
-            logger.warning("Deleting %s", display_path(dest))
+            logger.warning("正在删除 %s", display_path(dest))
             rmtree(dest)
             self.fetch_new(dest, url, rev_options, verbosity=verbosity)
             return
 
         if response == "b":
             dest_dir = backup_dir(dest)
-            logger.warning("Backing up %s to %s", display_path(dest), dest_dir)
+            logger.warning("正在把 %s 备份到 %s", display_path(dest), dest_dir)
             shutil.move(dest, dest_dir)
             self.fetch_new(dest, url, rev_options, verbosity=verbosity)
             return
@@ -574,7 +474,7 @@ class VersionControl:
         # Do nothing if the response is "i".
         if response == "s":
             logger.info(
-                "Switching %s %s to %s%s",
+                "正在把 %s %s 切换到 %s%s",
                 self.repo_name,
                 display_path(dest),
                 url,
@@ -583,32 +483,19 @@ class VersionControl:
             self.switch(dest, url, rev_options, verbosity=verbosity)
 
     def unpack(self, location: str, url: HiddenText, verbosity: int) -> None:
-        """
-        Clean up current location and download the url repository
-        (and vcs infos) into location
-
-        :param url: the repository URL starting with a vcs prefix.
-        :param verbosity: verbosity level.
-        """
+        "\n        清理当前位置，并把 url 仓库（及 vcs 信息）\n        下载到 location\n\n        :param url: 以 vcs 前缀开头的仓库 URL。\n        :param verbosity: 详细程度。\n        "
         if os.path.exists(location):
             rmtree(location)
         self.obtain(location, url=url, verbosity=verbosity)
 
     @classmethod
     def get_remote_url(cls, location: str) -> str:
-        """
-        Return the url used at location
-
-        Raises RemoteNotFoundError if the repository does not have a remote
-        url configured.
-        """
+        "\n        返回 location 处使用的 url\n\n        若仓库未配置远程 url，则抛出 RemoteNotFoundError。\n        "
         raise NotImplementedError
 
     @classmethod
     def get_revision(cls, location: str) -> str:
-        """
-        Return the current commit id of the files at the given location.
-        """
+        "\n        返回给定位置处文件的当前提交 id。\n        "
         raise NotImplementedError
 
     @classmethod
@@ -625,11 +512,7 @@ class VersionControl:
         log_failed_cmd: bool = True,
         stdout_only: bool = False,
     ) -> str:
-        """
-        Run a VCS subcommand
-        This is simply a wrapper around call_subprocess that adds the VCS
-        command name, and checks that the VCS is available
-        """
+        "\n        运行 VCS 子命令\n        这只是对 call_subprocess 的包装，会加上 VCS\n        命令名，并检查该 VCS 是否可用\n        "
         cmd = make_command(cls.name, *cmd)
         if command_desc is None:
             command_desc = format_command_args(cmd)
@@ -648,13 +531,12 @@ class VersionControl:
                 stdout_only=stdout_only,
             )
         except NotADirectoryError:
-            raise BadCommand(f"Cannot find command {cls.name!r} - invalid PATH")
+            raise BadCommand(f"找不到命令 {cls.name!r} —— PATH 无效")
         except FileNotFoundError:
             # errno.ENOENT = no such file or directory
             # In other words, the VCS executable isn't available
             raise BadCommand(
-                f"Cannot find command {cls.name!r} - do you have "
-                f"{cls.name!r} installed and in your PATH?"
+                f"找不到命令 {cls.name!r} —— 你是否已安装 {cls.name!r} 并把它加入 PATH？"
             )
         except PermissionError:
             # errno.EACCES = Permission denied
@@ -662,19 +544,13 @@ class VersionControl:
             # only for another user. So, the current user don't have
             # permission to call the other user command.
             raise BadCommand(
-                f"No permission to execute {cls.name!r} - install it "
-                f"locally, globally (ask admin), or check your PATH. "
-                f"See possible solutions at "
-                f"https://pip.pypa.io/en/latest/reference/pip_freeze/"
-                f"#fixing-permission-denied."
+                f"没有执行权限：{cls.name!r} —— 请把它安装到本地或全局（询问管理员），或检查你的 PATH。可能的解决方案见 https://pip.pypa.io/en/latest/reference/pip_freeze/#fixing-permission-denied。"
             )
 
     @classmethod
     def is_repository_directory(cls, path: str) -> bool:
-        """
-        Return whether a directory path is a repository directory.
-        """
-        logger.debug("Checking in %s for %s (%s)...", path, cls.dirname, cls.name)
+        "\n        返回某个目录路径是否为仓库目录。\n        "
+        logger.debug("正在 %s 中检查 %s（%s）...", path, cls.dirname, cls.name)
         return os.path.exists(os.path.join(path, cls.dirname))
 
     @classmethod

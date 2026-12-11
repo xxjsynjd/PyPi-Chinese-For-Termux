@@ -16,16 +16,13 @@ def build_wheel_editable(
     metadata_directory: str,
     wheel_directory: str,
 ) -> str | None:
-    """Build one InstallRequirement using the PEP 660 build process.
-
-    Returns path to wheel if successfully built. Otherwise, returns None.
-    """
+    "使用 PEP 660 构建流程构建一个 InstallRequirement。\n\n    构建成功则返回 wheel 路径，否则返回 None。\n    "
     assert metadata_directory is not None
     try:
-        logger.debug("Destination directory: %s", wheel_directory)
+        logger.debug("目标目录：%s", wheel_directory)
 
         runner = runner_with_spinner_message(
-            f"Building editable for {name} (pyproject.toml)"
+            f"正在构建可编辑安装：{name} (pyproject.toml)"
         )
         with backend.subprocess_runner(runner):
             try:
@@ -35,13 +32,12 @@ def build_wheel_editable(
                 )
             except HookMissing as e:
                 logger.error(
-                    "Cannot build editable %s because the build "
-                    "backend does not have the %s hook",
+                    "无法构建 %s 的可编辑安装，因为构建后端没有 %s 钩子",
                     name,
                     e,
                 )
                 return None
     except Exception:
-        logger.error("Failed building editable for %s", name)
+        logger.error("为 %s 构建可编辑安装失败", name)
         return None
     return os.path.join(wheel_directory, wheel_name)

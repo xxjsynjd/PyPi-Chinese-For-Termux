@@ -1,6 +1,4 @@
-"""
-A module that implements tooling to enable easy warnings about deprecations.
-"""
+"\n实现便于对弃用发出警告的工具的模块。\n"
 
 from __future__ import annotations
 
@@ -33,7 +31,7 @@ _build_backend_warning_level = ContextVar(
 
 @contextmanager
 def build_backend_warnings(level: int) -> Generator[None, None, None]:
-    """Set the logging level for warnings from this build backend call."""
+    "设置本次构建后端调用所发出警告的日志级别。"
     token = _build_backend_warning_level.set(level)
     try:
         yield
@@ -133,26 +131,26 @@ def deprecated(
         (
             gone_in,
             (
-                "pip {} will enforce this behaviour change."
+                "pip {} 将强制执行此行为变更。"
                 if not is_gone
-                else "Since pip {}, this is no longer supported."
+                else "自 pip {} 起，已不再支持该用法。"
             ),
         ),
         (
             replacement,
-            "A possible replacement is {}.",
+            "可替代的方案是 {}。",
         ),
         (
             feature_flag,
             (
-                "You can use the flag --use-feature={} to test the upcoming behaviour."
+                "你可以使用 --use-feature={} 标志来试用即将生效的行为。"
                 if not is_gone
                 else None
             ),
         ),
         (
             issue,
-            "Discussion can be found at https://github.com/pypa/pip/issues/{}",
+            "相关讨论见 https://github.com/pypa/pip/issues/{}",
         ),
     ]
 

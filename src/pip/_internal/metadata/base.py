@@ -100,10 +100,7 @@ class RequiresEntry(NamedTuple):
 class BaseDistribution(Protocol):
     @classmethod
     def from_directory(cls, directory: str) -> BaseDistribution:
-        """Load the distribution from a metadata directory.
-
-        :param directory: Path to a metadata directory, e.g. ``.dist-info``.
-        """
+        "从元数据目录加载分发包。\n\n        :param directory: 元数据目录的路径，例如 ``.dist-info``。\n        "
         raise NotImplementedError()
 
     @classmethod
@@ -160,11 +157,7 @@ class BaseDistribution(Protocol):
 
     @functools.cached_property
     def editable_project_location(self) -> str | None:
-        """The project location for editable distributions.
-
-        This is the directory where pyproject.toml or setup.py is located.
-        None if the distribution is not installed in editable mode.
-        """
+        "可编辑安装分发包的项目位置。\n\n        即 pyproject.toml 或 setup.py 所在的目录。\n        若该分发不是以可编辑模式安装的，则为 None。\n        "
         direct_url = self.direct_url
         if direct_url:
             if direct_url.is_local_editable():
@@ -210,12 +203,7 @@ class BaseDistribution(Protocol):
 
     @property
     def installed_by_distutils(self) -> bool:
-        """Whether this distribution is installed with legacy distutils format.
-
-        A distribution installed with "raw" distutils not patched by setuptools
-        uses one single file at ``info_location`` to store metadata. We need to
-        treat this specially on uninstallation.
-        """
+        "该分发是否以旧版 distutils 格式安装。\n\n        由未经 setuptools 打补丁的“原始”distutils 安装的分发，\n        只用一个位于 ``info_location`` 的文件来存放元数据。卸载时需要\n        对它做特殊处理。\n        "
         info_location = self.info_location
         if not info_location:
             return False
@@ -223,11 +211,7 @@ class BaseDistribution(Protocol):
 
     @property
     def installed_as_egg(self) -> bool:
-        """Whether this distribution is installed as an egg.
-
-        This usually indicates the distribution was installed by (older versions
-        of) easy_install.
-        """
+        "该分发是否以 egg 形式安装。\n\n        这通常意味着该分发是由（旧版本的）easy_install 安装的。\n"
         location = self.location
         if not location:
             return False
@@ -283,19 +267,12 @@ class BaseDistribution(Protocol):
 
     @property
     def setuptools_filename(self) -> str:
-        """Convert a project name to its setuptools-compatible filename.
-
-        This is a copy of ``pkg_resources.to_filename()`` for compatibility.
-        """
+        "把项目名转换为与 setuptools 兼容的文件名。\n\n        此处为 ``pkg_resources.to_filename()`` 的副本，用于保持兼容。\n        "
         return self.raw_name.replace("-", "_")
 
     @property
     def direct_url(self) -> DirectUrl | None:
-        """Obtain a DirectUrl from this distribution.
-
-        Returns None if the distribution has no `direct_url.json` metadata,
-        or if `direct_url.json` is invalid.
-        """
+        "从该分发获取 DirectUrl。\n\n        若该分发没有 `direct_url.json` 元数据，或 `direct_url.json` 无效，\n        则返回 None。\n        "
         try:
             content = self.read_text(DIRECT_URL_METADATA_NAME)
         except FileNotFoundError:
@@ -308,7 +285,7 @@ class BaseDistribution(Protocol):
             DirectUrlValidationError,
         ) as e:
             logger.warning(
-                "Error parsing %s for %s: %s",
+                "解析 %s（对象：%s）时出错：%s",
                 DIRECT_URL_METADATA_NAME,
                 self.canonical_name,
                 e,
@@ -337,10 +314,7 @@ class BaseDistribution(Protocol):
 
     @property
     def local(self) -> bool:
-        """If distribution is installed in the current virtual environment.
-
-        Always True if we're not in a virtualenv.
-        """
+        "该分发是否安装在当前虚拟环境中。\n\n        若不在虚拟环境中，则始终为 True。\n        "
         if self.installed_location is None:
             return False
         return is_local(self.installed_location)
@@ -358,24 +332,15 @@ class BaseDistribution(Protocol):
         return self.installed_location.startswith(normalize_path(site_packages))
 
     def is_file(self, path: InfoPath) -> bool:
-        """Check whether an entry in the info directory is a file."""
+        "检查 info 目录中的某个条目是否为文件。"
         raise NotImplementedError()
 
     def iter_distutils_script_names(self) -> Iterator[str]:
-        """Find distutils 'scripts' entries metadata.
-
-        If 'scripts' is supplied in ``setup.py``, distutils records those in the
-        installed distribution's ``scripts`` directory, a file for each script.
-        """
+        "查找 distutils 的 'scripts' 条目元数据。\n\n        若在 ``setup.py`` 中提供了 'scripts'，distutils 会把这些记录到已安装分发的\n        ``scripts`` 目录中，每个脚本一个文件。\n        "
         raise NotImplementedError()
 
     def read_text(self, path: InfoPath) -> str:
-        """Read a file in the info directory.
-
-        :raise FileNotFoundError: If ``path`` does not exist in the directory.
-        :raise NoneMetadataError: If ``path`` exists in the info directory, but
-            cannot be read.
-        """
+        "读取 info 目录中的文件。\n\n        :raise FileNotFoundError: 若 ``path`` 在该目录中不存在。\n        :raise NoneMetadataError: 若 ``path`` 在 info 目录中存在，\n            但无法读取。\n        "
         raise NotImplementedError()
 
     def iter_entry_points(self) -> Iterable[BaseEntryPoint]:
@@ -386,47 +351,31 @@ class BaseDistribution(Protocol):
 
     @functools.cached_property
     def metadata(self) -> email.message.Message:
-        """Metadata of distribution parsed from e.g. METADATA or PKG-INFO.
-
-        This should return an empty message if the metadata file is unavailable.
-
-        :raises NoneMetadataError: If the metadata file is available, but does
-            not contain valid metadata.
-        """
+        "从 METADATA 或 PKG-INFO 等解析出的分发元数据。\n\n        若元数据文件不可用，应返回空消息。\n\n        :raises NoneMetadataError: 若元数据文件可用，但不包含\n            有效的元数据。\n        "
         metadata = self._metadata_impl()
         self._add_egg_info_requires(metadata)
         return metadata
 
     @property
     def metadata_dict(self) -> dict[str, Any]:
-        """PEP 566 compliant JSON-serializable representation of METADATA or PKG-INFO.
-
-        This should return an empty dict if the metadata file is unavailable.
-
-        :raises NoneMetadataError: If the metadata file is available, but does
-            not contain valid metadata.
-        """
+        "符合 PEP 566 的、可 JSON 序列化的 METADATA 或 PKG-INFO 表示。\n\n        若元数据文件不可用，应返回空字典。\n\n        :raises NoneMetadataError: 若元数据文件可用，但不包含\n            有效的元数据。\n        "
         return msg_to_json(self.metadata)
 
     @property
     def metadata_version(self) -> str | None:
-        """Value of "Metadata-Version:" in distribution metadata, if available."""
+        "分发元数据中 “Metadata-Version:” 的值（若存在）。"
         return self.metadata.get("Metadata-Version")
 
     @property
     def raw_name(self) -> str:
-        """Value of "Name:" in distribution metadata."""
+        "分发元数据中 “Name:” 的值。"
         # The metadata should NEVER be missing the Name: key, but if it somehow
         # does, fall back to the known canonical name.
         return self.metadata.get("Name", self.canonical_name)
 
     @property
     def requires_python(self) -> SpecifierSet:
-        """Value of "Requires-Python:" in distribution metadata.
-
-        If the key does not exist or contains an invalid value, an empty
-        SpecifierSet should be returned.
-        """
+        "分发元数据中 “Requires-Python:” 的值。\n\n        若该键不存在或取值无效，应返回空的 SpecifierSet。\n        "
         value = self.metadata.get("Requires-Python")
         if value is None:
             return SpecifierSet()
@@ -434,21 +383,17 @@ class BaseDistribution(Protocol):
             # Convert to str to satisfy the type checker; this can be a Header object.
             spec = SpecifierSet(str(value))
         except InvalidSpecifier as e:
-            message = "Package %r has an invalid Requires-Python: %s"
+            message = "包 %r 的 Requires-Python 无效：%s"
             logger.warning(message, self.raw_name, e)
             return SpecifierSet()
         return spec
 
     def iter_dependencies(self, extras: Collection[str] = ()) -> Iterable[Requirement]:
-        """Dependencies of this distribution.
-
-        For modern .dist-info distributions, this is the collection of
-        "Requires-Dist:" entries in distribution metadata.
-        """
+        "该分发的依赖。\n\n        对现代的 .dist-info 分发，即分发元数据中所有\n        “Requires-Dist:” 条目的集合。\n        "
         raise NotImplementedError()
 
     def iter_raw_dependencies(self) -> Iterable[str]:
-        """Raw Requires-Dist metadata."""
+        "原始的 Requires-Dist 元数据。"
         return self.metadata.get_all("Requires-Dist", [])
 
     def iter_provided_extras(self) -> Iterable[NormalizedName]:
@@ -534,7 +479,7 @@ class BaseDistribution(Protocol):
             yield RequiresEntry(requirement=line, extra=extra, marker=marker)
 
     def _iter_egg_info_extras(self) -> Iterable[str]:
-        """Get extras from the egg-info directory."""
+        "从 egg-info 目录获取附加项。"
         known_extras = {""}
         for entry in self._iter_requires_txt_entries():
             extra = canonicalize_name(entry.extra)
@@ -559,9 +504,9 @@ class BaseDistribution(Protocol):
         for entry in self._iter_requires_txt_entries():
             extra = canonicalize_name(entry.extra)
             if extra and entry.marker:
-                marker = f'({entry.marker}) and extra == "{extra}"'
+                marker = f"({entry.marker}）且 extra == \"{extra}\""
             elif extra:
-                marker = f'extra == "{extra}"'
+                marker = f"extra == \"{extra}\""
             elif entry.marker:
                 marker = entry.marker
             else:
@@ -572,7 +517,7 @@ class BaseDistribution(Protocol):
                 yield entry.requirement
 
     def _add_egg_info_requires(self, metadata: email.message.Message) -> None:
-        """Add egg-info requires.txt information to the metadata."""
+        "把 egg-info 中 requires.txt 的信息补充到元数据中。"
         if not metadata.get_all("Requires-Dist"):
             for dep in self._iter_egg_info_dependencies():
                 metadata["Requires-Dist"] = dep
@@ -582,7 +527,7 @@ class BaseDistribution(Protocol):
 
 
 class BaseEnvironment:
-    """An environment containing distributions to introspect."""
+    "包含待检查分发的环境。"
 
     @classmethod
     def default(cls) -> BaseEnvironment:
@@ -593,24 +538,15 @@ class BaseEnvironment:
         raise NotImplementedError()
 
     def get_distribution(self, name: str) -> BaseDistribution | None:
-        """Given a requirement name, return the installed distributions.
-
-        The name may not be normalized. The implementation must canonicalize
-        it for lookup.
-        """
+        "给定依赖要求名称，返回已安装的分发包。\n\n        该名称可能未规范化，实现必须先做规范化再进行查找。\n        "
         raise NotImplementedError()
 
     def _iter_distributions(self) -> Iterator[BaseDistribution]:
-        """Iterate through installed distributions.
-
-        This function should be implemented by subclass, but never called
-        directly. Use the public ``iter_distribution()`` instead, which
-        implements additional logic to make sure the distributions are valid.
-        """
+        "遍历已安装的分发包。\n\n        本函数应由子类实现，但绝不能被直接调用。请改用公开的\n        ``iter_distribution()``，它实现了额外逻辑以确保分发有效。\n        "
         raise NotImplementedError()
 
     def iter_all_distributions(self) -> Iterator[BaseDistribution]:
-        """Iterate through all installed distributions without any filtering."""
+        "不做任何过滤地遍历所有已安装的分发包。"
         for dist in self._iter_distributions():
             # Make sure the distribution actually comes from a valid Python
             # packaging distribution. Pip's AdjacentTempDirectory leaves folders
@@ -633,15 +569,13 @@ class BaseEnvironment:
                 )
                 if leftover_name.startswith("~"):
                     logger.warning(
-                        "Ignoring incompletely removed distribution %s (%s); "
-                        "'~'-prefixed leftover directories are the result of a "
-                        "previous incomplete installation, and can be deleted",
+                        "忽略未完全移除的分发包 %s（%s）；以 '~' 开头的残留目录是此前安装未完成所致，可以删除",
                         leftover_name,
                         dist.location,
                     )
                 else:
                     logger.warning(
-                        "Ignoring invalid distribution %s (%s)",
+                        "忽略无效的分发包 %s（%s）",
                         dist.canonical_name,
                         dist.location,
                     )

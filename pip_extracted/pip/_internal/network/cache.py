@@ -1,4 +1,4 @@
-"""HTTP cache implementation."""
+"HTTP 缓存实现。"
 
 from __future__ import annotations
 
@@ -27,9 +27,7 @@ def is_from_cache(response: Response) -> bool:
 
 @contextmanager
 def suppressed_cache_errors() -> Generator[None, None, None]:
-    """If we can't access the cache then we can just skip caching and process
-    requests as if caching wasn't enabled.
-    """
+    "若无法访问缓存，我们可以直接跳过缓存，\n    按未启用缓存的方式处理请求。\n    "
     try:
         yield
     except OSError:
@@ -55,7 +53,7 @@ class SafeFileCache(SeparateBodyBaseCache):
     """
 
     def __init__(self, directory: str) -> None:
-        assert directory is not None, "Cache directory must not be None."
+        assert directory is not None, "缓存目录不能为 None。"
         super().__init__()
         self.directory = directory
 
@@ -78,7 +76,7 @@ class SafeFileCache(SeparateBodyBaseCache):
                 return f.read()
 
     def _write_to_file(self, path: str, writer_func: Callable[[BinaryIO], Any]) -> None:
-        """Common file writing logic with proper permissions and atomic replacement."""
+        "通用的文件写入逻辑，具备正确的权限与原子替换。"
         with suppressed_cache_errors():
             ensure_dir(os.path.dirname(path))
 
@@ -123,6 +121,6 @@ class SafeFileCache(SeparateBodyBaseCache):
         self._write(path, body)
 
     def set_body_from_io(self, key: str, body_file: BinaryIO) -> None:
-        """Set the body of the cache entry from a file object."""
+        "从文件对象设置缓存条目的内容。"
         path = self._get_cache_path(key) + ".body"
         self._write_from_io(path, body_file)

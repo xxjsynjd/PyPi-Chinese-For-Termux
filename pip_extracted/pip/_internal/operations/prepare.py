@@ -1,4 +1,4 @@
-"""Prepares a distribution for installation"""
+"为安装准备一个分发"
 
 # The following comment should be removed at some point in the future.
 # mypy: strict-optional=False
@@ -75,7 +75,7 @@ def _get_prepared_distribution(
     check_build_deps: bool,
     allow_editables: bool,
 ) -> BaseDistribution:
-    """Prepare a distribution for installation."""
+    "为安装准备一个分发。"
     abstract_dist = make_distribution_for_install_requirement(req)
     tracker_id = abstract_dist.build_tracker_id
     if tracker_id is not None:
@@ -90,10 +90,10 @@ def _check_linked_requirement_metadata(
     req: InstallRequirement,
     distribution: BaseDistribution,
 ) -> None:
-    """Apply source-dependent checks to prepared metadata."""
+    "对已准备好的元数据执行依赖来源的检查。"
     source_link = req.source_link
     if source_link is None:
-        raise InstallationError(f"Cannot prepare {req}: the source link is missing.")
+        raise InstallationError(f"无法准备 {req}：缺少源码链接。")
     check_pypi_direct_references(distribution, source_link)
 
 
@@ -145,7 +145,7 @@ def get_http_url(
 def get_file_url(
     link: Link, download_dir: str | None = None, hashes: Hashes | None = None
 ) -> File:
-    """Get file and optionally check its hash."""
+    "获取文件，并可选地校验其哈希值。"
     # If a download dir is specified, is the file already there and valid?
     already_downloaded_path = None
     if download_dir:
@@ -215,23 +215,21 @@ def _check_download_dir(
     hashes: Hashes | None,
     warn_on_hash_mismatch: bool = True,
 ) -> str | None:
-    """Check download_dir for previously downloaded file with correct hash
-    If a correct file is found return its path else None
-    """
+    "在 download_dir 中查找此前已下载且哈希值正确的文件\n    若找到正确文件则返回其路径，否则返回 None\n    "
     download_path = join_within_directory(download_dir, link.filename)
 
     if not os.path.exists(download_path):
         return None
 
     # If already downloaded, does its hash match?
-    logger.info("File was already downloaded %s", download_path)
+    logger.info("文件此前已下载 %s", download_path)
     if hashes:
         try:
             hashes.check_against_path(download_path)
         except HashMismatch:
             if warn_on_hash_mismatch:
                 logger.warning(
-                    "Previously-downloaded file %s has bad hash. Re-downloading.",
+                    "此前下载的文件 %s 哈希值不正确，正在重新下载。",
                     download_path,
                 )
             os.unlink(download_path)
@@ -242,11 +240,7 @@ def _check_download_dir(
 def _canonical_requires(
     req: InstallRequirement, dist: BaseDistribution, source: str
 ) -> frozenset[Requirement]:
-    """Return the canonicalized ``Requires-Dist`` entries of ``dist``.
-
-    ``source`` describes which metadata file ``dist`` was parsed from, for
-    use in error messages.
-    """
+    "返回 ``dist`` 中规范化后的 ``Requires-Dist`` 条目。\n\n    ``source`` 描述 ``dist`` 是从哪个元数据文件解析出的，\n    用于错误消息。\n    "
     canonical = set()
     for raw in dist.iter_raw_dependencies():
         try:
@@ -255,7 +249,7 @@ def _canonical_requires(
             # same reason.
             canonical.add(get_requirement(raw.strip()))
         except InvalidRequirement as e:
-            raise MetadataInvalid(req, f"Requires-Dist in {source}: {e}")
+            raise MetadataInvalid(req, f"以下位置中的 Requires-Dist：{source}: {e}")
     return frozenset(canonical)
 
 
@@ -294,9 +288,9 @@ def _check_sidecar_matches_wheel(
     # For multi-use fields, only report the symmetric difference to avoid
     # unnecessarily flagging matching values.
     sidecar_requires = _canonical_requires(
-        req, sidecar_dist, "the PEP 658 .metadata file"
+        req, sidecar_dist, "PEP 658 的 .metadata 文件"
     )
-    wheel_requires = _canonical_requires(req, wheel_dist, "the wheel's METADATA")
+    wheel_requires = _canonical_requires(req, wheel_dist, "wheel 的 METADATA")
     if sidecar_requires != wheel_requires:
         raise SidecarMetadataInconsistent(
             req,
@@ -325,7 +319,7 @@ def _check_sidecar_matches_wheel(
 
 
 class RequirementPreparer:
-    """Prepares a Requirement"""
+    "准备一个依赖要求"
 
     def __init__(
         self,
@@ -393,12 +387,12 @@ class RequirementPreparer:
         self.allow_editables = allow_editables
 
     def _log_preparing_link(self, req: InstallRequirement) -> None:
-        """Provide context for the requirement being prepared."""
+        "为正在准备的依赖要求提供上下文。"
         if req.link.is_file and not req.is_wheel_from_cache:
-            message = "Processing %s"
+            message = "正在处理 %s"
             information = str(display_path(req.link.file_path))
         else:
-            message = "正在收集: %s"
+            message = "正在收集 %s"
             information = redact_auth_from_requirement(req.req) if req.req else str(req)
 
         # If we used req.req, inject requirement source if available (this
@@ -417,12 +411,12 @@ class RequirementPreparer:
 
         if req.is_wheel_from_cache:
             with indent_log():
-                logger.info("使用缓存: %s", req.link.filename)
+                logger.info("使用缓存 %s", req.link.filename)
 
     def _ensure_link_req_src_dir(
         self, req: InstallRequirement, parallel_builds: bool
     ) -> None:
-        """Ensure source_dir of a linked InstallRequirement."""
+        "确保某个已链接的 InstallRequirement 存在 source_dir。"
         # Since source_dir is only set for editable requirements.
         if req.link.is_wheel:
             # We don't need to unpack wheels, so no need for a source
@@ -449,7 +443,8 @@ class RequirementPreparer:
         # (For example, we can raise VcsHashUnsupported for a VCS URL
         # rather than HashMissing.)
         if not self.require_hashes:
-            return req.hashes(trust_internet=True)
+            # An index-provided hash must not override one supplied by the user.
+            return req.hashes(trust_internet=not req.has_hash_options)
 
         # We could check these first 2 conditions inside unpack_url
         # and save repetition of conditions, but then we would
@@ -480,12 +475,12 @@ class RequirementPreparer:
     ) -> BaseDistribution | None:
         if self.legacy_resolver:
             logger.debug(
-                "Metadata-only fetching is not used in the legacy resolver",
+                "旧版解析器不使用仅抓取元数据的方式",
             )
             return None
         if self.require_hashes:
             logger.debug(
-                "Metadata-only fetching is not used as hash checking is required",
+                "由于需要进行哈希校验，不使用仅抓取元数据的方式",
             )
             return None
         # Try PEP 658 metadata first, then fall back to lazy wheel if unavailable.
@@ -497,14 +492,14 @@ class RequirementPreparer:
         self,
         req: InstallRequirement,
     ) -> BaseDistribution | None:
-        """Fetch metadata from the data-dist-info-metadata attribute, if possible."""
+        "尽可能从 data-dist-info-metadata 属性抓取元数据。"
         # (1) Get the link to the metadata file, if provided by the backend.
         metadata_link = req.link.metadata_link()
         if metadata_link is None:
             return None
         assert req.req is not None
         logger.verbose(
-            "Obtaining dependency information for %s from %s",
+            "正在为 %s 获取依赖信息，来源 %s",
             req.req,
             metadata_link,
         )
@@ -538,13 +533,13 @@ class RequirementPreparer:
         self,
         link: Link,
     ) -> BaseDistribution | None:
-        """Fetch metadata using lazy wheel, if possible."""
+        "尽可能使用惰性 wheel 抓取元数据。"
         # --use-feature=fast-deps must be provided.
         if not self.use_lazy_wheel:
             return None
         if link.is_file or not link.is_wheel:
             logger.debug(
-                "Lazy wheel is not used as %r does not point to a remote wheel",
+                "由于 %r 不指向远程 wheel，不使用惰性 wheel",
                 link,
             )
             return None
@@ -552,7 +547,7 @@ class RequirementPreparer:
         wheel = Wheel(link.filename)
         name = wheel.name
         logger.info(
-            "Obtaining dependency information from %s %s",
+            "正在从 %s %s 获取依赖信息",
             name,
             wheel.version,
         )
@@ -560,7 +555,7 @@ class RequirementPreparer:
         try:
             return dist_from_wheel_url(name, url, self._session)
         except HTTPRangeRequestUnsupported:
-            logger.debug("%s does not support range requests", url)
+            logger.debug("%s 不支持范围请求", url)
             return None
 
     def _complete_partial_requirements(
@@ -568,7 +563,7 @@ class RequirementPreparer:
         partially_downloaded_reqs: Iterable[InstallRequirement],
         parallel_builds: bool = False,
     ) -> None:
-        """Download any requirements which were only fetched by metadata."""
+        "下载所有仅通过元数据获取过的依赖要求。"
         # Download to a temporary directory. These will be copied over as
         # needed for downstream 'download', 'wheel', and 'install' commands.
         temp_dir = TempDirectory(kind="unpack", globally_managed=True).path
@@ -583,7 +578,7 @@ class RequirementPreparer:
 
         batch_download = self._download.batch(links_to_fully_download.keys(), temp_dir)
         for link, (filepath, _) in batch_download:
-            logger.debug("正在下载: link %s to %s", link, filepath)
+            logger.debug("正在把链接 %s 下载到 %s", link, filepath)
             req = links_to_fully_download[link]
             # Record the downloaded file path so wheel reqs can extract a Distribution
             # in .get_dist().
@@ -607,7 +602,7 @@ class RequirementPreparer:
     def prepare_linked_requirement(
         self, req: InstallRequirement, parallel_builds: bool = False
     ) -> BaseDistribution:
-        """Prepare a requirement to be obtained from req.link."""
+        "准备一个需从 req.link 获取的依赖要求。"
         assert req.link
         self._log_preparing_link(req)
         with indent_log():
@@ -652,7 +647,7 @@ class RequirementPreparer:
     def prepare_linked_requirements_more(
         self, reqs: Iterable[InstallRequirement], parallel_builds: bool = False
     ) -> None:
-        """Prepare linked requirements more, if needed."""
+        "如需进一步处理，继续准备已链接的依赖要求。"
         reqs = [req for req in reqs if req.needs_more_preparation]
         for req in reqs:
             # Determine if any of these requirements were already downloaded.
@@ -705,9 +700,7 @@ class RequirementPreparer:
                 hashes = None
             else:
                 logger.warning(
-                    "The hashes of the source archive found in cache entry "
-                    "don't match, ignoring cached built wheel "
-                    "and re-downloading source."
+                    "缓存条目中源归档文件的哈希值不匹配，忽略已缓存的构建 wheel 并重新下载源码。"
                 )
                 req.link = req.cached_wheel_source_link
                 link = req.link
@@ -728,8 +721,7 @@ class RequirementPreparer:
                 )
             except NetworkConnectionError as exc:
                 raise InstallationError(
-                    f"Could not install requirement {req} because of HTTP "
-                    f"error {exc} for URL {link}"
+                    f"无法安装依赖要求 {req}，原因是 HTTP 错误 {exc} for URL {link}"
                 )
         else:
             file_path = self._downloaded[link.url]
@@ -809,8 +801,7 @@ class RequirementPreparer:
 
         if link.is_existing_dir():
             logger.debug(
-                "Not copying link to destination directory "
-                "since it is a directory: %s",
+                "链接指向目录，因此不复制到目标目录：%s",
                 link,
             )
             return
@@ -828,17 +819,15 @@ class RequirementPreparer:
         self,
         req: InstallRequirement,
     ) -> BaseDistribution:
-        """Prepare an editable requirement."""
-        assert req.editable, "cannot prepare a non-editable req as editable"
+        "准备一个可编辑安装的依赖要求。"
+        assert req.editable, "不能把非可编辑的依赖要求按可编辑方式准备"
 
-        logger.info("Obtaining %s", req)
+        logger.info("正在获取 %s", req)
 
         with indent_log():
             if self.require_hashes:
                 raise InstallationError(
-                    f"The editable requirement {req} cannot be installed when "
-                    "requiring hashes, because there is no single file to "
-                    "hash."
+                    f"在要求哈希校验时，无法安装该可编辑依赖要求 {req}，因为没有单一文件可供计算哈希值。"
                 )
             req.ensure_has_source_dir(self.src_dir)
             req.update_editable()
@@ -863,21 +852,17 @@ class RequirementPreparer:
         req: InstallRequirement,
         skip_reason: str,
     ) -> BaseDistribution:
-        """Prepare an already-installed requirement."""
-        assert req.satisfied_by, "req should have been satisfied but isn't"
+        "准备一个已安装的依赖要求。"
+        assert req.satisfied_by, "该依赖要求本应已满足，但实际上并未满足"
         assert skip_reason is not None, (
-            "did not get skip reason skipped but req.satisfied_by "
-            f"is set to {req.satisfied_by}"
+            f"未得到跳过原因，但 req.satisfied_by 已被设置为 {req.satisfied_by}"
         )
         logger.info(
-            "Requirement %s: %s (%s)", skip_reason, req, req.satisfied_by.version
+            "依赖要求 %s：%s（%s）", skip_reason, req, req.satisfied_by.version
         )
         with indent_log():
             if self.require_hashes:
                 logger.debug(
-                    "Since it is already installed, we are trusting this "
-                    "package without checking its hash. To ensure a "
-                    "completely repeatable environment, install into an "
-                    "empty virtualenv."
+                    "由于它已安装，我们在此信任该包而不校验其哈希值。若要确保环境完全可重复，请安装到空的虚拟环境中。"
                 )
             return InstalledDistribution(req).get_metadata_distribution()

@@ -1,4 +1,4 @@
-"""Orchestrator for building wheels from InstallRequirements."""
+"从 InstallRequirement 构建 wheel 的编排器。"
 
 from __future__ import annotations
 
@@ -32,20 +32,14 @@ BuildResult = tuple[list[InstallRequirement], list[InstallRequirement]]
 
 
 def _contains_egg_info(s: str) -> bool:
-    """Determine whether the string looks like an egg_info.
-
-    :param s: The string to parse. E.g. foo-2.1
-    """
+    "判断该字符串是否像 egg_info。\n\n    :param s: 要解析的字符串，例如 foo-2.1\n    "
     return bool(_egg_info_re.search(s))
 
 
 def _should_cache(
     req: InstallRequirement,
 ) -> bool | None:
-    """
-    Return whether a built InstallRequirement can be stored in the persistent
-    wheel cache, assuming the wheel cache is available.
-    """
+    "\n    在假定 wheel 缓存可用的情况下，返回构建好的 InstallRequirement\n    能否存入持久 wheel 缓存。\n    "
     if req.editable or not req.source_dir:
         # never cache editable requirements
         return False
@@ -77,9 +71,7 @@ def _get_cache_dir(
     req: InstallRequirement,
     wheel_cache: WheelCache,
 ) -> str:
-    """Return the persistent or temporary cache directory where the built
-    wheel need to be stored.
-    """
+    "返回构建好的 wheel 需要存放的持久或临时缓存目录。"
     cache_available = bool(wheel_cache.cache_dir)
     assert req.link
     if cache_available and _should_cache(req):
@@ -94,15 +86,13 @@ def _verify_one(req: InstallRequirement, wheel_path: str) -> None:
     w = Wheel(os.path.basename(wheel_path))
     if w.name != canonical_name:
         raise InvalidWheelFilename(
-            f"Wheel has unexpected file name: expected {canonical_name!r}, "
-            f"got {w.name!r}",
+            f"wheel 的文件名不符合预期：期望 {canonical_name!r}, got {w.name!r}",
         )
     dist = get_wheel_distribution(FilesystemWheel(wheel_path), canonical_name)
     dist_verstr = str(dist.version)
     if canonicalize_version(dist_verstr) != canonicalize_version(w.version):
         raise InvalidWheelFilename(
-            f"Wheel has unexpected file name: expected {dist_verstr!r}, "
-            f"got {w.version!r}",
+            f"wheel 的文件名不符合预期：期望 {dist_verstr!r}, got {w.version!r}",
         )
     metadata_version_value = dist.metadata_version
     if metadata_version_value is None:
@@ -110,11 +100,11 @@ def _verify_one(req: InstallRequirement, wheel_path: str) -> None:
     try:
         metadata_version = Version(metadata_version_value)
     except InvalidVersion:
-        msg = f"Invalid Metadata-Version: {metadata_version_value}"
+        msg = f"无效的 Metadata-Version：{metadata_version_value}"
         raise UnsupportedWheel(msg)
     if metadata_version >= Version("1.2") and not isinstance(dist.version, Version):
         raise UnsupportedWheel(
-            f"Metadata 1.2 mandates PEP 440 version, but {dist_verstr!r} is not"
+            f"元数据 1.2 要求使用 PEP 440 版本，但 {dist_verstr!r} is not"
         )
 
 
@@ -123,18 +113,14 @@ def _build_one(
     output_dir: str,
     verify: bool,
     editable: bool,
-    wheel_dir: str | None = None,
 ) -> str | None:
-    """Build one wheel.
-
-    :return: The filename of the built wheel, or None if the build failed.
-    """
+    "构建单个 wheel。\n\n    :return: 构建出的 wheel 文件名；若构建失败则返回 None。\n    "
     artifact = "editable" if editable else "wheel"
     try:
         ensure_dir(output_dir)
     except OSError as e:
         logger.warning(
-            "Building %s for %s failed: %s",
+            "为 %s 构建 %s 失败：%s",
             artifact,
             req.name,
             e,
@@ -143,12 +129,12 @@ def _build_one(
 
     # Install build deps into temporary directory (PEP 518)
     with req.build_env:
-        wheel_path = _build_one_inside_env(req, output_dir, editable, wheel_dir=wheel_dir)
+        wheel_path = _build_one_inside_env(req, output_dir, editable)
     if wheel_path and verify:
         try:
             _verify_one(req, wheel_path)
         except (InvalidWheelFilename, UnsupportedWheel) as e:
-            logger.warning("Built %s for %s is invalid: %s", artifact, req.name, e)
+            logger.warning("为 %s 构建的 %s 无效：%s", artifact, req.name, e)
             return None
     return wheel_path
 
@@ -157,7 +143,6 @@ def _build_one_inside_env(
     req: InstallRequirement,
     output_dir: str,
     editable: bool,
-    wheel_dir: str | None = None,
 ) -> str | None:
     with TemporaryDirectory(dir=output_dir) as wheel_directory:
         assert req.name
@@ -183,26 +168,23 @@ def _build_one_inside_env(
             dest_path = os.path.join(output_dir, wheel_name)
             try:
                 wheel_hash, length = hash_file(wheel_path)
-                if wheel_dir is not None:
-                    final_path = os.path.abspath(os.path.join(wheel_dir, wheel_name))
-                    cmd_base_dir = wheel_dir
-                else:
-                    final_path = wheel_name
-                    cmd_base_dir = "."
                 # We can do a replace here because wheel_path is guaranteed to
                 # be in the same filesystem as output_dir. This will perform an
                 # atomic rename, which is necessary to avoid concurrency issues
                 # when populating the cache.
                 os.replace(wheel_path, dest_path)
                 logger.info(
-                     "已为 %s 构建轮子：文件名：%s 大小：%d sha256：%s，安装方式：\n#bash\npip install --force-reinstall %s \n\n或者：#bash\nfind -name \"*.whl\" -exec pip install --force-reinstall {} \\;",
-                    req.name, wheel_name, length, wheel_hash.hexdigest(), final_path
+                    "已为 %s 创建 wheel：filename=%s size=%d sha256=%s",
+                    req.name,
+                    wheel_name,
+                    length,
+                    wheel_hash.hexdigest(),
                 )
-                logger.info("Stored in directory: %s", output_dir)
+                logger.info("已存放在目录：%s", output_dir)
                 return dest_path
             except Exception as e:
                 logger.warning(
-                    "为%s 构建轮子，构建失败：%s",
+                    "为 %s 构建 wheel 失败：%s",
                     req.name,
                     e,
                 )
@@ -210,29 +192,24 @@ def _build_one_inside_env(
 
 
 def build(
-    requirement_set: RequirementSet,
+    requirements: Iterable[InstallRequirement],
     wheel_cache: WheelCache,
     verify: bool,
     allow_editables: bool,
-    wheel_dir: str | None = None,  # 这里！新增可选命名参数，带=None默认值
 ) -> BuildResult:
-    """Build wheels.
-
-    :return: The list of InstallRequirement that succeeded to build and
-        the list of InstallRequirement that failed to build.
-    """
-    if not requirement_set:
+    "构建 wheel。\n\n    :return: 构建成功的 InstallRequirement 列表，以及\n        构建失败的 InstallRequirement 列表。\n    "
+    if not requirements:
         return [], []
 
     # Build the wheels.
     logger.info(
-        "正在为收集到的软件包构建轮子：%s",
-        ", ".join(req.name for req in requirement_set),  # type: ignore
+        "正在为已收集的包构建 wheel：%s",
+        ", ".join(req.name for req in requirements),  # type: ignore
     )
 
     with indent_log():
         build_successes, build_failures = [], []
-        for req in requirement_set:
+        for req in requirements:
             assert req.name
             cache_dir = _get_cache_dir(req, wheel_cache)
             wheel_file = _build_one(
@@ -240,7 +217,6 @@ def build(
                 cache_dir,
                 verify,
                 req.editable and allow_editables,
-                wheel_dir=wheel_dir,
             )
             if wheel_file:
                 # Record the download origin in the cache
@@ -260,12 +236,12 @@ def build(
     # notify success/failure
     if build_successes:
         logger.info(
-            "构建成功：%s",
+            "已成功构建 %s",
             " ".join([req.name for req in build_successes]),  # type: ignore
         )
     if build_failures:
         logger.info(
-            "Failed to build %s",
+            "构建 %s 失败",
             " ".join([req.name for req in build_failures]),  # type: ignore
         )
     # Return a list of requirements that failed to build

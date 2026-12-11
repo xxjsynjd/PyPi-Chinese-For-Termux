@@ -23,15 +23,11 @@ logger = logging.getLogger(__name__)
 
 
 class SourceDistribution(AbstractDistribution):
-    """Represents a source distribution.
-
-    The preparation step for these needs metadata for the packages to be
-    generated.
-    """
+    "表示一个源码分发包。\n\n    这类分发的准备步骤需要生成包元数据。\n    "
 
     @property
     def build_tracker_id(self) -> str | None:
-        """Identify this requirement uniquely by its link."""
+        "用其链接唯一标识该依赖要求。"
         assert self.req.link
         return self.req.link.url_without_fragment
 
@@ -75,7 +71,7 @@ class SourceDistribution(AbstractDistribution):
                 pyproject_requires
             )
             if conflicting:
-                self._raise_conflicts("the backend dependencies", conflicting)
+                self._raise_conflicts("构建后端的依赖", conflicting)
             if missing:
                 self._raise_missing_reqs(missing)
         self.req.prepare_metadata(allow_editables)
@@ -103,28 +99,27 @@ class SourceDistribution(AbstractDistribution):
             self.req.build_env.install_requirements(
                 pyproject_requires,
                 "overlay",
-                kind="构建依赖",
+                kind="build dependencies",
                 for_req=self.req,
             )
         conflicting, missing = self.req.build_env.check_requirements(
             self.req.requirements_to_check
         )
         if conflicting:
-            self._raise_conflicts("PEP 517/518 supported requirements", conflicting)
+            self._raise_conflicts("支持 PEP 517/518 的依赖要求", conflicting)
         if missing:
             logger.warning(
-                "Missing build requirements in pyproject.toml for %s.",
+                "%s 的 pyproject.toml 中缺少构建依赖。",
                 self.req,
             )
             logger.warning(
-                "The project does not specify a build backend, and "
-                "pip cannot fall back to setuptools without %s.",
+                "该项目未指定构建后端，而缺少 %s 时 pip 无法回退到 setuptools。",
                 " and ".join(map(repr, sorted(missing))),
             )
 
     def _get_build_requires_wheel(self) -> Iterable[str]:
         with self.req.build_env:
-            runner = runner_with_spinner_message("正在获取构建轮子所需依赖")
+            runner = runner_with_spinner_message("获取构建 wheel 所需的依赖要求")
             backend = self.req.pep517_backend
             assert backend is not None
             with backend.subprocess_runner(runner):
@@ -133,7 +128,7 @@ class SourceDistribution(AbstractDistribution):
     def _get_build_requires_editable(self) -> Iterable[str]:
         with self.req.build_env:
             runner = runner_with_spinner_message(
-                "Getting requirements to build editable"
+                "获取构建可编辑安装所需的依赖要求"
             )
             backend = self.req.pep517_backend
             assert backend is not None
@@ -159,7 +154,7 @@ class SourceDistribution(AbstractDistribution):
             build_reqs = self._get_build_requires_wheel()
         conflicting, missing = self.req.build_env.check_requirements(build_reqs)
         if conflicting:
-            self._raise_conflicts("the backend dependencies", conflicting)
+            self._raise_conflicts("构建后端的依赖", conflicting)
         context = self.req.build_env if build_isolation == "venv" else nullcontext()
         with context:
             self.req.build_env.install_requirements(
@@ -170,14 +165,13 @@ class SourceDistribution(AbstractDistribution):
         self, conflicting_with: str, conflicting_reqs: set[tuple[str, str]]
     ) -> None:
         format_string = (
-            "Some build dependencies for {requirement} "
-            "conflict with {conflicting_with}: {description}."
+            "{requirement} 的部分构建依赖与 {conflicting_with} 冲突：{description}。"
         )
         error_message = format_string.format(
             requirement=self.req,
             conflicting_with=conflicting_with,
             description=", ".join(
-                f"{installed} is incompatible with {wanted}"
+                f"{installed} 与以下内容不兼容：{wanted}"
                 for installed, wanted in sorted(conflicting_reqs)
             ),
         )
@@ -185,7 +179,7 @@ class SourceDistribution(AbstractDistribution):
 
     def _raise_missing_reqs(self, missing: set[str]) -> None:
         format_string = (
-            "Some build dependencies for {requirement} are missing: {missing}."
+            "{requirement} 缺少部分构建依赖：{missing}。"
         )
         error_message = format_string.format(
             requirement=self.req, missing=", ".join(map(repr, sorted(missing)))

@@ -1,10 +1,4 @@
-"""
-This code wraps the vendored appdirs module to so the return values are
-compatible for the current pip code base.
-
-The intention is to rewrite current usages gradually, keeping the tests pass,
-and eventually drop this after all usages are changed.
-"""
+"\n本代码包装内置的 appdirs 模块，使返回值与当前 pip 代码库兼容。\n\n其意图是逐步改写现有用法并保持测试通过，\n等所有用法都改完之后再移除本模块。\n"
 
 import os
 import sys

@@ -34,18 +34,13 @@ def _wrapper(args: list[str] | None = None) -> int:
     our old entrypoints as wrappers for the current one.
     """
     sys.stderr.write(
-        "警告：pip 正在被旧脚本包装器调用。这将 "
-        "fail in a future version of pip.\n"
-        "Please see https://github.com/pypa/pip/issues/5599 for advice on "
-        "fixing the underlying issue.\n"
-        "To avoid this problem you can invoke Python with '-m pip' instead of "
-        "running pip directly.\n"
+        "警告：当前是通过旧版脚本包装器调用 pip 的。这将在未来某个 pip 版本中失效。\n修复根本问题的建议见 https://github.com/pypa/pip/issues/5599。\n要避免该问题，你可以用 '-m pip' 调用 Python，而不是直接运行 pip。\n"
     )
     return main(args)
 
 
 def get_best_invocation_for_this_pip() -> str:
-    """Try to figure out the best way to invoke pip in the current environment."""
+    "尝试找出在当前环境中调用 pip 的最佳方式。"
     binary_directory = "Scripts" if WINDOWS else "bin"
     binary_prefix = os.path.join(sys.prefix, binary_directory)
 
@@ -72,7 +67,7 @@ def get_best_invocation_for_this_pip() -> str:
 
 
 def get_best_invocation_for_this_python() -> str:
-    """Try to figure out the best way to invoke the current Python."""
+    "尝试找出调用当前 Python 的最佳方式。"
     exe = sys.executable
     exe_name = os.path.basename(exe)
 

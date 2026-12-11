@@ -9,7 +9,7 @@ from pip._internal.exceptions import CommandError
 
 @dataclass(slots=True)
 class ReleaseControl:
-    """Helper for managing which release types can be installed."""
+    "用于管理可安装哪些发布类型的辅助工具。"
 
     all_releases: set[str] = field(default_factory=set)
     only_final: set[str] = field(default_factory=set)
@@ -31,7 +31,7 @@ class ReleaseControl:
         """
         if value.startswith("-"):
             raise CommandError(
-                "--all-releases / --only-final option requires 1 argument."
+                "--all-releases / --only-final 选项需要 1 个参数。"
             )
         new = value.split(",")
         while ":all:" in new:
@@ -72,14 +72,7 @@ class ReleaseControl:
         return self._order[:]
 
     def allows_prereleases(self, canonical_name: NormalizedName) -> bool | None:
-        """
-        Determine if pre-releases are allowed for a package.
-
-        Returns:
-            True: Pre-releases are allowed (package in all_releases)
-            False: Only final releases allowed (package in only_final)
-            None: No specific setting, use default behavior
-        """
+        "\n        判断某个包是否允许预发布版。\n\n        返回：\n            True：允许预发布版（该包在 all_releases 中）\n            False：只允许正式版（该包在 only_final 中）\n            None：无特定设置，使用默认行为\n        "
         if canonical_name in self.all_releases:
             return True
         elif canonical_name in self.only_final:

@@ -1,4 +1,4 @@
-"""Network-related pip exceptions."""
+"网络相关的 pip 异常。"
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 
 class NetworkConnectionError(PipError):
-    """HTTP connection error"""
+    "HTTP 连接错误"
 
     def __init__(
         self,
@@ -25,10 +25,7 @@ class NetworkConnectionError(PipError):
         response: Response | None = None,
         request: Request | PreparedRequest | None = None,
     ) -> None:
-        """
-        Initialize NetworkConnectionError with  `request` and `response`
-        objects.
-        """
+        "\n        用 `request` 与 `response` 对象初始化 NetworkConnectionError。\n        "
         self.response = response
         self.request = request
         self.error_msg = error_msg
@@ -58,11 +55,11 @@ class ConnectionFailedError(DiagnosticPipError):
 
         details = str(error)
         if isinstance(error, NameResolutionError):
-            parts = details.split("Failed to resolve ", maxsplit=1)
+            parts = details.split("无法解析 ", maxsplit=1)
             if len(parts) == 2:
-                details = "Failed to resolve IP address for " + parts[1]
+                details = "无法解析以下地址的 IP：" + parts[1]
         elif isinstance(error, NewConnectionError):
-            parts = details.split("Failed to establish a new connection: ", maxsplit=1)
+            parts = details.split("无法建立新连接：", maxsplit=1)
             if len(parts) == 2:
                 _, details = parts
         elif isinstance(error, ProtocolError):
@@ -73,19 +70,16 @@ class ConnectionFailedError(DiagnosticPipError):
             else:
                 if isinstance(reason, (RemoteDisconnected, ConnectionResetError)):
                     details = (
-                        "the connection was closed without a reply from the server."
+                        "服务器未作任何回复便关闭了连接。"
                     )
 
         super().__init__(
             message=(
-                f"Failed to connect to [magenta]{escape(host)}[/] while fetching "
-                f"{escape(url)}"
+                f"无法连接到 [magenta]{escape(host)}[/]，抓取目标为 {escape(url)}"
             ),
             context=Text(details),
             hint_stmt=(
-                "Are you connected to the Internet? If so, check whether your system "
-                f"can connect to [magenta]{escape(host)}[/] before trying again. "
-                "There may be a firewall or proxy that's preventing the connection."
+                f"你是否已接入互联网？如果是，请检查你的系统能否连接 [magenta]{escape(host)}[/] 后重试。可能有防火墙或代理阻止了连接。"
             ),
         )
 
@@ -102,18 +96,15 @@ class ConnectionTimeoutError(DiagnosticPipError):
         timeout: float,
     ) -> None:
         context = Text.assemble(
-            (host, "magenta"), f" didn't respond within {timeout} seconds"
+            (host, "magenta"), f" 未在以下时间内响应：{timeout} seconds"
         )
         if kind == "connect":
-            context.append(" (while establishing a connection)")
+            context.append("（在建立连接时）")
         super().__init__(
-            message=f"Unable to fetch {escape(url)}",
+            message=f"无法抓取 {escape(url)}",
             context=context,
             hint_stmt=(
-                "This is probably a temporary issue with the remote server or the "
-                "network connection. If this error persists, check the network "
-                "configuration. There may be a firewall or proxy that's preventing "
-                "the connection."
+                "这很可能是远程服务器或网络连接的临时问题。若该错误持续出现，请检查网络配置。可能有防火墙或代理阻止了连接。"
             ),
         )
 
@@ -123,8 +114,8 @@ class SSLMissingError(DiagnosticPipError):
 
     def __init__(self, url: str) -> None:
         super().__init__(
-            message=f"Failed to establish a secure connection for {escape(url)}",
-            context="The 'ssl' module is unavailable but required for HTTPS URLs",
+            message=f"无法为以下地址建立安全连接：{escape(url)}",
+            context="'ssl' 模块不可用，但 HTTPS URL 需要它",
             hint_stmt=None,
         )
 
@@ -134,10 +125,9 @@ class SSLVerificationError(DiagnosticPipError):
 
     def __init__(self, url: str, host: str, error: urllib3.exceptions.SSLError) -> None:
         message = (
-            "Failed to establish a secure connection to "
-            f"[magenta]{escape(host)}[/] while fetching {escape(url)}"
+            f"无法建立到 [magenta] 的安全连接{escape(host)}[/]，抓取目标为 {escape(url)}"
         )
-        hint = "You may need to use --cert or check your proxy/firewall configuration"
+        hint = "你可能需要使用 --cert，或检查代理/防火墙配置"
         super().__init__(message=message, context=Text(str(error)), hint_stmt=hint)
 
 
@@ -149,17 +139,15 @@ class ProxyConnectionError(DiagnosticPipError):
     ) -> None:
         super().__init__(
             message=(
-                "Failed to connect to proxy "
-                f"[magenta]{escape(proxy)}[/] while fetching {escape(url)}"
+                f"无法连接到代理 [magenta]{escape(proxy)}[/]，抓取目标为 {escape(url)}"
             ),
             context=Text(str(error)),
-            hint_stmt="This is likely a proxy configuration issue.",
+            hint_stmt="这很可能是代理配置问题。",
         )
 
 
 class IncompleteDownloadError(DiagnosticPipError):
-    """Raised when the downloader receives fewer bytes than advertised
-    in the Content-Length header."""
+    "当下载器收到的字节数少于 Content-Length 头部所声明的字节数时抛出。"
 
     reference = "incomplete-download"
 
@@ -173,19 +161,18 @@ class IncompleteDownloadError(DiagnosticPipError):
         )
         if download.reattempts:
             retry_status = f"after {download.reattempts + 1} attempts "
-            hint = "Use --resume-retries to configure resume attempt limit."
+            hint = "用 --resume-retries 配置续传尝试次数上限。"
         else:
             # Download retrying is not enabled.
             retry_status = ""
-            hint = "Consider using --resume-retries to enable download resumption."
+            hint = "可以考虑使用 --resume-retries 启用下载续传。"
         message = Text(
-            f"Download failed {retry_status}because not enough bytes "
-            f"were received ({download_status})"
+            f"下载失败 {retry_status}，因为收到的字节数不足（{download_status})"
         )
 
         super().__init__(
             message=message,
             context=f"URL: {download.link.redacted_url}",
             hint_stmt=hint,
-            note_stmt="This is an issue with network connectivity, not pip.",
+            note_stmt="这是网络连通性问题，不是 pip 的问题。",
         )

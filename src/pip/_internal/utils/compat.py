@@ -1,5 +1,4 @@
-"""Stuff that differs in different Python versions and platform
-distributions."""
+"在不同 Python 版本与平台发行版之间存在差异的内容。"
 
 import importlib.resources
 import locale
@@ -28,12 +27,7 @@ def has_tls() -> bool:
 
 
 def get_locale_encoding() -> str:
-    """Return the locale encoding.
-
-    Uses ``locale.getencoding()`` when available (Python 3.11+) to avoid the
-    ``EncodingWarning`` that ``locale.getpreferredencoding(False)`` raises
-    under UTF-8 Mode.
-    """
+    "返回区域设置编码。\n\n    在可用时（Python 3.11+）使用 ``locale.getencoding()``，以避免\n    UTF-8 模式下 ``locale.getpreferredencoding(False)`` 抛出的\n    ``EncodingWarning``。\n    "
     # TODO: Remove the 3.10 fallback once pip drops Python 3.10 support.
     if sys.version_info >= (3, 11):
         return locale.getencoding()
@@ -41,17 +35,7 @@ def get_locale_encoding() -> str:
 
 
 def get_path_uid(path: str) -> int:
-    """
-    Return path's uid.
-
-    Does not follow symlinks:
-        https://github.com/pypa/pip/pull/935#discussion_r5307003
-
-    Placed this function in compat due to differences on AIX and
-    Jython, that should eventually go away.
-
-    :raises OSError: When path is a symlink or can't be read.
-    """
+    "\n    返回 path 的 uid。\n\n    不跟随符号链接：\n        https://github.com/pypa/pip/pull/935#discussion_r5307003\n\n    由于 AIX 与 Jython 上的差异，这个函数被放在 compat 中，\n    这些差异最终应会消失。\n\n    :raises OSError: 当 path 是符号链接或无法读取时。\n    "
     if hasattr(os, "O_NOFOLLOW"):
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
         file_uid = os.fstat(fd).st_uid
@@ -63,7 +47,7 @@ def get_path_uid(path: str) -> int:
             file_uid = os.stat(path).st_uid
         else:
             # raise OSError for parity with os.O_NOFOLLOW above
-            raise OSError(f"{path} is a symlink; Will not return uid for symlinks")
+            raise OSError(f"{path} 是符号链接；对符号链接不返回 uid")
     return file_uid
 
 

@@ -25,14 +25,9 @@ def normalize_project_url_label(label: str) -> str:
 
 
 class ShowCommand(Command):
-    """
-    Show information about one or more installed packages.
+    "\n    显示一个或多个已安装包的信息。\n\n    输出采用符合 RFC 的邮件头格式。\n    "
 
-    The output is in RFC-compliant mail header format.
-    """
-
-    usage = """
-      %prog [options] <package> ..."""
+    usage = "\n      %prog [options] <package> ..."
     ignore_require_venv = True
 
     def add_options(self) -> None:
@@ -42,14 +37,14 @@ class ShowCommand(Command):
             dest="files",
             action="store_true",
             default=False,
-            help="Show the full list of installed files for each package.",
+            help="显示每个包已安装文件的完整列表。",
         )
 
         self.parser.insert_option_group(0, self.cmd_opts)
 
     def run(self, options: Values, args: list[str]) -> int:
         if not args:
-            logger.warning("错误: Please provide a package name or names.")
+            logger.warning("错误：请提供包名（一个或多个）。")
             return ERROR
         query = args
 
@@ -86,12 +81,7 @@ def search_packages_info(
     query: list[str],
     include_files: bool,
 ) -> Generator[_PackageInfo, None, None]:
-    """
-    Gather details from installed distributions. Print distribution name,
-    version, location, and installed files. Installed files requires a
-    pip generated 'installed-files.txt' in the distributions '.egg-info'
-    directory.
-    """
+    "\n    从已安装的分发包收集详细信息。打印分发名称、版本、位置和已安装文件。\n    已安装文件需要在分发包的 '.egg-info' 目录中存在由 pip 生成的\n    'installed-files.txt'。\n    "
     env = get_default_environment()
 
     installed = {dist.canonical_name: dist for dist in env.iter_all_distributions()}
@@ -100,7 +90,7 @@ def search_packages_info(
         [name for name, pkg in zip(query, query_names) if pkg not in installed]
     )
     if missing:
-        logger.warning("Package(s) not found: %s", ", ".join(missing))
+        logger.warning("未找到包：%s", ", ".join(missing))
 
     def _get_requiring_packages(current_dist: BaseDistribution) -> Iterator[str]:
         return (
@@ -183,9 +173,7 @@ def print_results(
     list_files: bool,
     verbose: bool,
 ) -> bool:
-    """
-    Print the information from installed distributions found.
-    """
+    "\n    打印所找到的已安装分发包的信息。\n    "
     results_printed = False
     for i, dist in enumerate(distributions):
         results_printed = True
@@ -197,40 +185,40 @@ def print_results(
             tuple(map(int, metadata_version.split("."))) if metadata_version else ()
         )
 
-        write_output("Name: %s", dist.name)
-        write_output("Version: %s", dist.version)
-        write_output("Summary: %s", dist.summary)
-        write_output("Home-page: %s", dist.homepage)
-        write_output("Author: %s", dist.author)
-        write_output("Author-email: %s", dist.author_email)
+        write_output("名称：%s", dist.name)
+        write_output("版本：%s", dist.version)
+        write_output("摘要：%s", dist.summary)
+        write_output("主页：%s", dist.homepage)
+        write_output("作者：%s", dist.author)
+        write_output("作者邮箱：%s", dist.author_email)
         if metadata_version_tuple >= (2, 4) and dist.license_expression:
-            write_output("License-Expression: %s", dist.license_expression)
+            write_output("许可证表达式：%s", dist.license_expression)
         else:
-            write_output("License: %s", dist.license)
-        write_output("Location: %s", dist.location)
+            write_output("许可证：%s", dist.license)
+        write_output("位置：%s", dist.location)
         if dist.editable_project_location is not None:
             write_output(
-                "Editable project location: %s", dist.editable_project_location
+                "可编辑项目位置：%s", dist.editable_project_location
             )
-        write_output("Requires: %s", ", ".join(dist.requires))
-        write_output("Required-by: %s", ", ".join(dist.required_by))
+        write_output("依赖：%s", ", ".join(dist.requires))
+        write_output("被依赖：%s", ", ".join(dist.required_by))
 
         if verbose:
-            write_output("Metadata-Version: %s", dist.metadata_version)
-            write_output("Installer: %s", dist.installer)
-            write_output("Classifiers:")
+            write_output("元数据版本：%s", dist.metadata_version)
+            write_output("安装器：%s", dist.installer)
+            write_output("分类器：")
             for classifier in dist.classifiers:
                 write_output("  %s", classifier)
-            write_output("Entry-points:")
+            write_output("入口点：")
             for entry in dist.entry_points:
                 write_output("  %s", entry.strip())
-            write_output("Project-URLs:")
+            write_output("项目网址：")
             for project_url in dist.project_urls:
                 write_output("  %s", project_url)
         if list_files:
-            write_output("Files:")
+            write_output("文件：")
             if dist.files is None:
-                write_output("Cannot locate RECORD or installed-files.txt")
+                write_output("无法定位 RECORD 或 installed-files.txt")
             else:
                 for line in dist.files:
                     write_output("  %s", line.strip())

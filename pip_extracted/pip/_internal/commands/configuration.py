@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 def _config_handler(
     name: str, handler: Callable[..., None]
 ) -> Callable[[Values, list[str]], None]:
-    """Adapt a configuration action's positional parameters to CLI arguments."""
+    "把配置动作的位置参数适配为命令行参数。"
     signature = inspect.signature(handler)
 
     def invoke(options: Values, args: list[str]) -> None:
@@ -35,8 +35,7 @@ def _config_handler(
             arguments = list(signature.parameters)[1:]
             example = " ".join([name, *(f"[{argument}]" for argument in arguments)])
             raise PipError(
-                f"Got unexpected number of arguments, expected {len(arguments)}. "
-                f'(example: "{get_prog()} config {example}")'
+                f"参数数量不符合预期，期望 {len(arguments)}。（示例：\"{get_prog()} config {example}\")"
             ) from None
 
         # TypeErrors raised by the action itself are programming errors.
@@ -46,40 +45,10 @@ def _config_handler(
 
 
 class ConfigurationCommand(Command):
-    """
-    Manage local and global configuration.
-
-    Subcommands:
-
-    - list: List the active configuration (or from the file specified)
-    - edit: Edit the configuration file in an editor
-    - get: Get the value associated with command.option
-    - set: Set the command.option=value
-    - unset: Unset the value associated with command.option
-    - debug: List the configuration files and values defined under them
-
-    Configuration keys should be dot separated command and option name,
-    with the special prefix "global" affecting any command. For example,
-    "pip config set global.index-url https://example.org/" would configure
-    the index url for all commands, but "pip config set download.timeout 10"
-    would configure a 10 second timeout only for "pip download" commands.
-
-    If none of --user, --global and --site are passed, a virtual
-    environment configuration file is used if one is active and the file
-    exists. Otherwise, all modifications happen to the user file by
-    default.
-    """
+    "\n    管理本地与全局配置。\n\n    子命令：\n\n    - list：列出当前生效的配置（或来自指定文件的配置）\n    - edit：用编辑器编辑配置文件\n    - get：获取 command.option 对应的值\n    - set：设置 command.option=value\n    - unset：取消 command.option 对应的值\n    - debug：列出配置文件及其下定义的配置值\n\n    配置键应为以点分隔的命令名与选项名，特殊前缀 “global” 对所有命令生效。\n    例如，“pip config set global.index-url https://example.org/” 会为所有命令\n    配置索引 url，而 “pip config set download.timeout 10” 只为 “pip download”\n    命令配置 10 秒超时。\n\n    若未传入 --user、--global 与 --site 中的任何一个，则当存在已激活的虚拟\n    环境且其配置文件存在时，使用该虚拟环境的配置文件；否则所有修改默认写入\n    用户配置文件。\n    "
 
     ignore_require_venv = True
-    usage = """
-        %prog [<file-option>] list
-        %prog [<file-option>] [--editor <editor-path>] edit
-
-        %prog [<file-option>] get command.option
-        %prog [<file-option>] set command.option value
-        %prog [<file-option>] unset command.option
-        %prog [<file-option>] debug
-    """
+    usage = "\n        %prog [<file-option>] list\n        %prog [<file-option>] [--editor <editor-path>] edit\n\n        %prog [<file-option>] get command.option\n        %prog [<file-option>] set command.option value\n        %prog [<file-option>] unset command.option\n        %prog [<file-option>] debug\n    "
 
     def add_options(self) -> None:
         self.cmd_opts.add_option(
@@ -88,8 +57,7 @@ class ConfigurationCommand(Command):
             action="store",
             default=None,
             help=(
-                "Editor to use to edit the file. Uses VISUAL or EDITOR "
-                "environment variables if not provided."
+                "编辑文件所用的编辑器。未提供时使用 VISUAL 或 EDITOR 环境变量。"
             ),
         )
 
@@ -98,7 +66,7 @@ class ConfigurationCommand(Command):
             dest="global_file",
             action="store_true",
             default=False,
-            help="Use the system-wide configuration file only",
+            help="只使用系统级配置文件",
         )
 
         self.cmd_opts.add_option(
@@ -106,7 +74,7 @@ class ConfigurationCommand(Command):
             dest="user_file",
             action="store_true",
             default=False,
-            help="Use the user configuration file only",
+            help="只使用用户配置文件",
         )
 
         self.cmd_opts.add_option(
@@ -114,7 +82,7 @@ class ConfigurationCommand(Command):
             dest="site_file",
             action="store_true",
             default=False,
-            help="Use the current environment configuration file only",
+            help="只使用当前环境的配置文件",
         )
 
         self.parser.insert_option_group(0, self.cmd_opts)
@@ -139,7 +107,7 @@ class ConfigurationCommand(Command):
         # Determine action
         if not args or args[0] not in handler_map:
             logger.error(
-                "Need an action (%s) to perform.",
+                "需要指定一个要执行的动作（%s）。",
                 ", ".join(sorted(handler_map)),
             )
             return ERROR
@@ -197,8 +165,7 @@ class ConfigurationCommand(Command):
             return file_options[0]
 
         raise PipError(
-            "Need exactly one file to operate upon "
-            "(--user, --site, --global) to perform."
+            "必须恰好指定一个要操作的文件（--user、--site、--global）。"
         )
 
     def list_values(self, options: Values) -> None:
@@ -222,7 +189,7 @@ class ConfigurationCommand(Command):
         self._save_configuration()
 
     def list_config_values(self, options: Values) -> None:
-        """List config key-value pairs across different config files"""
+        "列出不同配置文件中的配置键值对"
 
         self.print_env_var_values()
         # Iterate over config files and print if they exist, and the
@@ -232,12 +199,12 @@ class ConfigurationCommand(Command):
             for fname in files:
                 with indent_log():
                     file_exists = os.path.exists(fname)
-                    write_output("%s, exists: %r", fname, file_exists)
+                    write_output("%s，是否存在：%r", fname, file_exists)
                     if file_exists:
                         self.print_config_file_values(variant, fname)
 
     def print_config_file_values(self, variant: Kind, fname: str) -> None:
-        """Get key-value pairs from the file of a variant"""
+        "从指定变体的文件中获取键值对"
         for name, value in self.configuration.get_values_in_config(variant).items():
             with indent_log():
                 if name == fname:
@@ -245,7 +212,7 @@ class ConfigurationCommand(Command):
                         write_output("%s: %s", confname, confvalue)
 
     def print_env_var_values(self) -> None:
-        """Get key-values pairs present as environment variables"""
+        "获取以环境变量形式存在的键值对"
         write_output("%s:", "env_var")
         with indent_log():
             for key, value in sorted(self.configuration.get_environ_vars()):
@@ -257,12 +224,12 @@ class ConfigurationCommand(Command):
 
         fname = self.configuration.get_file_to_edit()
         if fname is None:
-            raise PipError("Could not determine appropriate file.")
+            raise PipError("无法确定合适的文件。")
         elif '"' in fname:
             # This shouldn't happen, unless we see a username like that.
             # If that happens, we'd appreciate a pull request fixing this.
             raise PipError(
-                f'Can not open an editor for a file name containing "\n{fname}'
+                f"无法为包含 \" 的文件名打开编辑器{fname}"
             )
 
         try:
@@ -272,7 +239,7 @@ class ConfigurationCommand(Command):
                 e.filename = editor
             raise
         except subprocess.CalledProcessError as e:
-            raise PipError(f"Editor Subprocess exited with exit code {e.returncode}")
+            raise PipError(f"编辑器子进程已退出，退出码为 {e.returncode}")
 
     def _save_configuration(self) -> None:
         # We successfully ran a modifying command. Need to save the
@@ -281,7 +248,7 @@ class ConfigurationCommand(Command):
             self.configuration.save()
         except Exception:
             logger.exception(
-                "Unable to save configuration. Please report this as a bug."
+                "无法保存配置。请将其作为缺陷报告给我们。"
             )
             raise PipError("Internal Error.")
 
@@ -293,4 +260,4 @@ class ConfigurationCommand(Command):
         elif "EDITOR" in os.environ:
             return os.environ["EDITOR"]
         else:
-            raise PipError("Could not determine editor to use.")
+            raise PipError("无法确定使用哪个编辑器。")

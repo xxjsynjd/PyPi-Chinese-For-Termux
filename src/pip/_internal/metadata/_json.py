@@ -42,7 +42,7 @@ def json_name(field: str) -> str:
 
 
 def msg_to_json(msg: Message) -> dict[str, Any]:
-    """Convert a Message object into a JSON-compatible dictionary."""
+    "把 Message 对象转换为与 JSON 兼容的字典。"
 
     def sanitise_header(h: Header | str) -> str:
         if isinstance(h, Header):

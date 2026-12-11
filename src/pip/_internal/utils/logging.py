@@ -38,9 +38,7 @@ subprocess_logger = getLogger("pip.subprocessor")
 
 
 class BrokenStdoutLoggingError(Exception):
-    """
-    Raised if BrokenPipeError occurs for the stdout stream while logging.
-    """
+    "\n    在记录日志时 stdout 流发生 BrokenPipeError 则抛出。\n    "
 
 
 def _is_broken_pipe_error(exc_class: type[BaseException], exc: BaseException) -> bool:
@@ -58,7 +56,7 @@ def _is_broken_pipe_error(exc_class: type[BaseException], exc: BaseException) ->
 
 @contextlib.contextmanager
 def capture_logging() -> Generator[StringIO, None, None]:
-    """Capture all pip logs in a buffer temporarily."""
+    "临时把所有 pip 日志捕获到缓冲区中。"
     # Patching sys.std(out|err) directly is not viable as the caller
     # may want to emit non-logging output (e.g. a rich spinner). To
     # avoid capturing that, temporarily patch the root logging handlers
@@ -90,10 +88,7 @@ def capture_logging() -> Generator[StringIO, None, None]:
 
 @contextlib.contextmanager
 def indent_log(num: int = 2) -> Generator[None, None, None]:
-    """
-    A context manager which will cause the log output to be indented for any
-    log messages emitted inside it.
-    """
+    "\n    一个上下文管理器，使其内部产生的日志输出带缩进。\n    "
     # For thread-safety
     _log_state.indentation = get_indentation()
     _log_state.indentation += num
@@ -116,20 +111,12 @@ class IndentingFormatter(logging.Formatter):
         add_timestamp: bool = False,
         **kwargs: Any,
     ) -> None:
-        """
-        A logging.Formatter that obeys the indent_log() context manager.
-
-        :param add_timestamp: A bool indicating output lines should be prefixed
-            with their record's timestamp.
-        """
+        "\n        遵循 indent_log() 上下文管理器的 logging.Formatter。\n\n        :param add_timestamp: 布尔值，表示输出行是否应以\n            其记录的时间戳为前缀。\n        "
         self.add_timestamp = add_timestamp
         super().__init__(*args, **kwargs)
 
     def get_message_start(self, formatted: str, levelno: int) -> str:
-        """
-        Return the start of the formatted log message (not counting the
-        prefix to add to each line).
-        """
+        "\n        返回格式化日志消息的开头部分（不含要加到每行前的\n        前缀）。\n        "
         if levelno < logging.WARNING:
             return ""
         if formatted.startswith(DEPRECATION_MSG_PREFIX):
@@ -142,10 +129,7 @@ class IndentingFormatter(logging.Formatter):
         return "ERROR: "
 
     def format(self, record: logging.LogRecord) -> str:
-        """
-        Calls the standard formatter, but will indent all of the log message
-        lines by our current indentation level.
-        """
+        "\n        调用标准格式化器，但会按当前缩进级别为所有日志消息行\n        加缩进。\n        "
         formatted = super().format(record)
         message_start = self.get_message_start(formatted, record.levelno)
         formatted = message_start + formatted
@@ -183,10 +167,10 @@ class PipConsole(Console):
 
 def get_console(*, stderr: bool = False) -> Console:
     if stderr:
-        assert _stderr_console is not None, "stderr rich console is missing!"
+        assert _stderr_console is not None, "缺少 stderr 的 rich 控制台！"
         return _stderr_console
     else:
-        assert _stdout_console is not None, "stdout rich console is missing!"
+        assert _stdout_console is not None, "缺少 stdout 的 rich 控制台！"
         return _stdout_console
 
 
@@ -212,7 +196,7 @@ class RichPipStreamHandler(RichHandler):
             (rich_renderable,) = record.args
             assert isinstance(
                 rich_renderable, (ConsoleRenderable, RichCast, str)
-            ), f"{rich_renderable} is not rich-console-renderable"
+            ), f"{rich_renderable} 无法用 rich 控制台渲染"
 
             renderable: RenderableType = IndentedRenderable(
                 rich_renderable, indent=get_indentation()
@@ -232,7 +216,7 @@ class RichPipStreamHandler(RichHandler):
             self.handleError(record)
 
     def handleError(self, record: logging.LogRecord) -> None:
-        """Called when logging is unable to log some output."""
+        "当日志系统无法记录某些输出时调用。"
 
         exc_class, exc = sys.exc_info()[:2]
         # If a broken pipe occurred while calling write() or flush() on the
@@ -265,9 +249,7 @@ class MaxLevelFilter(Filter):
 
 
 class ExcludeLoggerFilter(Filter):
-    """
-    A logging Filter that excludes records from a logger (or its children).
-    """
+    "\n    一个日志过滤器，用于排除某个日志记录器（或其子记录器）的记录。\n    "
 
     def filter(self, record: logging.LogRecord) -> bool:
         # The base Filter class allows only records from a logger (or its
@@ -276,10 +258,7 @@ class ExcludeLoggerFilter(Filter):
 
 
 def setup_logging(verbosity: int, no_color: bool, user_log_file: str | None) -> int:
-    """Configures and sets up all of the logging
-
-    Returns the requested logging level, as its integer value.
-    """
+    "配置并搭建全部日志功能\n\n    以整数形式返回所请求的日志级别。\n    "
 
     # Determine the level to be logging at.
     if verbosity >= 2:

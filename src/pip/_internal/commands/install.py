@@ -2,21 +2,28 @@ from __future__ import annotations
 
 import contextlib
 import errno
+import functools
+import inspect
 import json
 import operator
 import os
 import shutil
 import site
 import sys
-from collections.abc import Iterator
+import traceback
+import types
+from collections.abc import Iterable, Iterator, Sequence
 from optparse import SUPPRESS_HELP, Values
 from pathlib import Path
 from typing import Any
 
+from pip._vendor import pygments, rich
 from pip._vendor.packaging.requirements import InvalidRequirement, Requirement
 from pip._vendor.packaging.utils import canonicalize_name
 from pip._vendor.requests.exceptions import InvalidProxyURL
-from pip._vendor.rich import print_json
+from pip._vendor.rich.text import Text
+
+import pip
 
 # Eagerly import self_outdated_check to avoid crashes. Otherwise,
 # this module would be imported *after* pip was replaced, resulting
@@ -24,7 +31,7 @@ from pip._vendor.rich import print_json
 # with the rest of pip that's already imported, or allowing a
 # wheel to execute arbitrary code on install by replacing
 # self_outdated_check.
-import pip._internal.self_outdated_check  # noqa: F401
+import pip._internal.self_outdated_check
 from pip._internal.cache import WheelCache
 from pip._internal.cli import cmdoptions
 from pip._internal.cli.cmdoptions import make_target_python
@@ -34,6 +41,7 @@ from pip._internal.cli.req_command import (
 )
 from pip._internal.cli.status_codes import ERROR, SUCCESS
 from pip._internal.exceptions import (
+    BlockedImportError,
     CommandError,
     InstallationError,
     InstallWheelBuildError,
@@ -48,7 +56,6 @@ from pip._internal.req.req_install import (
     InstallRequirement,
 )
 from pip._internal.utils.compat import WINDOWS
-from pip._internal.utils.deprecation import deprecated
 from pip._internal.utils.filesystem import test_writable_dir
 from pip._internal.utils.logging import getLogger
 from pip._internal.utils.misc import (
@@ -70,66 +77,226 @@ logger = getLogger(__name__)
 
 
 _IMPORT_AUDIT_HOOK_INSTALLED = False
-_MISSING_MODULES: set[str] = set()
+_ACTIVE_INSTALLATIONS: set[object] = set()
+_WARNED_IMPORTS: set[str] = set()
+_IMPORT_ERRORS: dict[str, ImportError] = {}
 
-# Non-stdlib modules pip (or its vendored dependencies) may import lazily
-# after installation has started. Importing them eagerly keeps the audit
-# hook from misattributing them to a freshly installed distribution.
-_EAGER_IMPORTS: tuple[str, ...] = (
+# Import dependencies directly where possible; otherwise list them here.
+_INTERNAL_EAGER_IMPORTS: tuple[str, ...] = (
     "pip._internal.operations.install.wheel",
-    # Used by rich when emitting output to a legacy Windows console.
-    "pip._vendor.rich._windows_renderer",
+    # Rich loads the Python lexer when rendering debug tracebacks.
+    f"{pygments.__name__}.lexers.python",
+    # Preload Python 3.13+ traceback helpers to preserve the original error.
+    "traceback",
+    "_colorize",
+    "_suggestions",
+    "ast",
+    "difflib",
+    "unicodedata",
+    # Preserve cmd's fallback when readline is unavailable.
+    "readline",
+    # weakref.finalize imports gc when running shutdown callbacks.
+    "gc",
+    # Requests imports netrc lazily when looking up credentials.
+    "netrc",
+    # Use Rich's actual namespace when pip has been de-vendored.
+    # The renderer is used for output to a legacy Windows console.
+    f"{rich.__name__}._windows_renderer",
+    # zipfile may import these backends when reading compressed wheel contents.
+    "_bz2",
+    "_lzma",
+    "_zstd",
 )
 
 
-# Imports of standard library modules are always safe: they cannot be
-# shadowed by a distribution pip has just installed.
-_STDLIB_MODULE_NAMES: frozenset[str] = frozenset(sys.stdlib_module_names) | frozenset(
-    sys.builtin_module_names
-)
+def _warn_unsafe_import(module: str) -> None:
+    "对每个模块只警告一次，且不让日志阻塞导入。"
+    if module in _WARNED_IMPORTS:
+        return
+
+    # Mark before logging: a handler may itself import this module.
+    _WARNED_IMPORTS.add(module)
+    try:
+        logger.warning(
+            "pip install 完成后不安全地导入了 %r：包可能已发生变化。调用方应在运行 pip install 之前导入所需模块，或在子进程中运行 pip。见 https://pip.pypa.io/en/stable/user_guide/#using-pip-from-your-program",
+            module,
+        )
+    except Exception:
+        # The caller's logging handlers must not turn warnings into import errors.
+        pass
 
 
 def _prevent_import_hook(name: str, args: tuple[Any, ...]) -> None:
-    if name != "import":
+    if name == "import":
+        _check_import(args[0])
+
+
+def _check_import(module: str) -> None:
+    "对审计事件与模块查找应用安装期间的导入策略。"
+    if not _ACTIVE_INSTALLATIONS:
+        _warn_unsafe_import(module)
         return
-    module = args[0]
-    if module in _MISSING_MODULES:
-        raise ImportError(f"No module named {module!r}")
-    if module.partition(".")[0] in _STDLIB_MODULE_NAMES:
-        return
-    deprecated(
-        reason=f"Unexpected import of {module!r} after pip install started.",
-        replacement=None,
-        gone_in="26.3",
-        issue=13842,
-        include_source=True,
-        stacklevel=3,
+
+    if module in _IMPORT_ERRORS:
+        raise _IMPORT_ERRORS[module].with_traceback(None)
+
+    raise BlockedImportError(
+        f"已阻止导入 {module!r} —— pip install 已开始。钩子作者必须在安装开始前导入所需模块。"
     )
 
 
-def _eagerly_import_modules() -> None:
-    """Import modules pip uses lazily so the audit hook ignores them later."""
-    for module in _EAGER_IMPORTS:
+class _ImportBlocker:
+    "覆盖模块查找（包括重新加载），不依赖导入审计事件。"
+
+    def find_spec(
+        self,
+        fullname: str,
+        path: Sequence[str] | None = None,
+        target: types.ModuleType | None = None,
+    ) -> None:
+        _check_import(fullname)
+
+
+_IMPORT_BLOCKER = _ImportBlocker()
+
+
+def _eagerly_import_modules(module_names: Iterable[str]) -> None:
+    "在安装开始前导入所选的依赖。"
+    # Load Rich's lazy emoji and width data before installation starts.
+    _ = Text.from_markup(":package:").cell_len
+
+    _IMPORT_ERRORS.clear()
+    for module in dict.fromkeys(module_names):
         try:
             __import__(module)
-        except ImportError:
-            # Record the module as missing so the hook can raise ImportError
-            # instead of trying to import it again.
-            _MISSING_MODULES.add(module)
+        except ImportError as error:
+            _IMPORT_ERRORS[module] = error.with_traceback(None)
 
 
-def _prevent_further_imports() -> None:
-    """Install an audit hook that warns on unexpected imports after pip install starts.
+def _referenced_modules(module: types.ModuleType) -> Iterator[types.ModuleType]:
+    "找出模块与可调用对象所引用的依赖。"
+    for value in tuple(vars(module).values()):
+        if isinstance(value, types.ModuleType):
+            yield value
+            continue
 
-    Eagerly pre-imports the known lazy imports first so the hook only fires
-    on genuinely unexpected modules.
-    """
-    global _IMPORT_AUDIT_HOOK_INSTALLED
-    if _IMPORT_AUDIT_HOOK_INSTALLED:
+        # Standard callable adapters keep dependency globals on their function.
+        while True:
+            if type(value) is functools.partial:
+                value = value.func
+            elif type(value) is types.MethodType:
+                value = value.__func__
+            else:
+                break
+
+        names: tuple[object, ...]
+        if type(value) is types.FunctionType:
+            # Decorators can preserve the original module while changing globals.
+            names = (value.__globals__.get("__name__"), value.__module__)
+        elif callable(value):
+            # Read callable metadata without invoking descriptors.
+            names = (inspect.getattr_static(value, "__module__", None),)
+        else:
+            continue
+
+        for name in names:
+            dependency = sys.modules.get(name) if isinstance(name, str) else None
+            if isinstance(dependency, types.ModuleType):
+                yield dependency
+
+
+def _cache_lazy_import_error(error: ImportError) -> None:
+    "同时保留缺失依赖及其导入失败的导入方的失败信息。"
+    # Import machinery removes failed modules before propagating their error.
+    for frame, _ in traceback.walk_tb(error.__traceback__):
+        module_name = frame.f_globals.get("__name__")
+        if isinstance(module_name, str) and module_name not in sys.modules:
+            _IMPORT_ERRORS[module_name] = error
+
+    if error.name is not None:
+        _IMPORT_ERRORS[error.name] = error
+
+    # Avoid retaining the import traceback in the cache.
+    error.with_traceback(None)
+
+
+def _reify_lazy_imports(module_names: Iterable[str]) -> None:
+    "在阻塞导入之前解析安装依赖中的惰性绑定。"
+    if sys.version_info < (3, 15):
         return
 
-    _IMPORT_AUDIT_HOOK_INSTALLED = True
-    sys.addaudithook(_prevent_import_hook)
+    modules = {
+        name: module
+        for name in module_names
+        if isinstance(module := sys.modules.get(name), types.ModuleType)
+    }
+    attempted: set[object] = set()
+
+    while True:
+        # A from-import can already hold an object from a lazy dependency.
+        dependencies = {
+            dependency.__name__: dependency
+            for module in modules.values()
+            for dependency in _referenced_modules(module)
+            if dependency.__name__ not in modules
+        }
+        modules.update(dependencies)
+
+        # Resolving a binding can add lazy imports to modules already scanned.
+        pending = [
+            (module, name, value)
+            for module in modules.values()
+            for name, value in tuple(vars(module).items())
+            if type(value) is types.LazyImportType and value not in attempted
+        ]
+        if not pending and not dependencies:
+            break
+
+        for module, name, value in pending:
+            attempted.add(value)
+            before = set(sys.modules)
+
+            try:
+                resolved = getattr(module, name)
+
+                # The binding may resolve to an already-loaded module.
+                if isinstance(resolved, types.ModuleType):
+                    modules[resolved.__name__] = resolved
+            except ImportError as error:
+                _cache_lazy_import_error(error)
+            except Exception:
+                # Optional lazy imports need not succeed for installation to proceed.
+                pass
+
+            # Include dependencies loaded indirectly, even by a failed import.
+            for dependency in sys.modules.keys() - before:
+                imported = sys.modules[dependency]
+                if isinstance(imported, types.ModuleType):
+                    modules[dependency] = imported
+
+
+@contextlib.contextmanager
+def _prevent_further_imports(*, until_process_exit: bool = False) -> Iterator[None]:
+    "阻塞后续导入，直到进程退出或控制权返回调用方。"
+    global _IMPORT_AUDIT_HOOK_INSTALLED
+    if not _IMPORT_AUDIT_HOOK_INSTALLED:
+        sys.addaudithook(_prevent_import_hook)
+        _IMPORT_AUDIT_HOOK_INSTALLED = True
+
+    # Callers may add finders between installations; reloads bypass audit events.
+    sys.meta_path[:] = [
+        _IMPORT_BLOCKER,
+        *(finder for finder in sys.meta_path if finder is not _IMPORT_BLOCKER),
+    ]
+
+    token = object()
+    _ACTIVE_INSTALLATIONS.add(token)
+    try:
+        yield
+    finally:
+        # CLI exception hooks and exit callbacks run after command cleanup.
+        if not until_process_exit:
+            _ACTIVE_INSTALLATIONS.discard(token)
 
 
 def _arg_refers_to_pip(arg: str) -> bool:
@@ -141,24 +308,14 @@ def _arg_refers_to_pip(arg: str) -> bool:
 
 
 class InstallCommand(RequirementCommand):
-    """
-    Install packages from:
+    "\n    从以下来源安装包：\n\n    - 使用依赖要求说明从 PyPI（及其他索引）安装。\n    - VCS 项目地址。\n    - 本地项目目录。\n    - 本地或远程源码归档文件。\n\n    pip 也支持从“依赖要求文件”安装，它能方便地一次性指定要安装的整个环境。\n    "
 
-    - PyPI (and other indexes) using requirement specifiers.
-    - VCS project urls.
-    - Local project directories.
-    - Local or remote source archives.
+    usage = "\n      %prog [options] <requirement specifier> [package-index-options] ...\n      %prog [options] -r <requirements file> [package-index-options] ...\n      %prog [options] [-e] <vcs project url> ...\n      %prog [options] [-e] <local project path> ...\n      %prog [options] <archive url/path> ..."
 
-    pip also supports installing from "requirements files", which provide
-    an easy way to specify a whole environment to be installed.
-    """
-
-    usage = """
-      %prog [options] <requirement specifier> [package-index-options] ...
-      %prog [options] -r <requirements file> [package-index-options] ...
-      %prog [options] [-e] <vcs project url> ...
-      %prog [options] [-e] <local project path> ...
-      %prog [options] <archive url/path> ..."""
+    def main(self, args: list[str]) -> int:
+        # Keep imports blocked through command cleanup and logging shutdown.
+        with contextlib.ExitStack() as self._import_guard:
+            return super().main(args)
 
     def add_options(self) -> None:
         self.cmd_opts.add_option(cmdoptions.requirements())
@@ -175,9 +332,7 @@ class InstallCommand(RequirementCommand):
             dest="dry_run",
             default=False,
             help=(
-                "Don't actually install anything, just print what would be. "
-                "Can be used in combination with --ignore-installed "
-                "to 'resolve' the requirements."
+                "不真正安装任何东西，只打印将会发生什么。可与 --ignore-installed 组合使用来“解析”依赖要求。"
             ),
         )
         self.cmd_opts.add_option(
@@ -187,10 +342,7 @@ class InstallCommand(RequirementCommand):
             metavar="dir",
             default=None,
             help=(
-                "Install packages into <dir>. "
-                "By default this will not replace existing files/folders in "
-                "<dir>. Use --upgrade to replace existing packages in <dir> "
-                "with new versions."
+                "把包安装到 <dir> 中。默认情况下不会替换 <dir> 中已存在的文件/文件夹。使用 --upgrade 可用新版本替换 <dir> 中已存在的包。"
             ),
         )
         cmdoptions.add_target_python_options(self.cmd_opts)
@@ -200,10 +352,7 @@ class InstallCommand(RequirementCommand):
             dest="use_user_site",
             action="store_true",
             help=(
-                "Install to the Python user install directory for your "
-                "platform. Typically ~/.local/, or %APPDATA%\\Python on "
-                "Windows. (See the Python documentation for site.USER_BASE "
-                "for full details.)"
+                "安装到当前平台的 Python 用户安装目录。通常是 ~/.local/，Windows 上为 %APPDATA%\\Python。（完整细节见 Python 文档中 site.USER_BASE 的说明。）"
             ),
         )
         self.cmd_opts.add_option(
@@ -217,7 +366,7 @@ class InstallCommand(RequirementCommand):
             dest="root_path",
             metavar="dir",
             default=None,
-            help="Install everything relative to this alternate root directory.",
+            help="把所有内容安装到相对于该备用根目录的位置。",
         )
         self.cmd_opts.add_option(
             "--prefix",
@@ -243,9 +392,7 @@ class InstallCommand(RequirementCommand):
             dest="upgrade",
             action="store_true",
             help=(
-                "Upgrade all specified packages to the newest available "
-                "version. The handling of dependencies depends on the "
-                "upgrade-strategy used."
+                "把所有指定的包升级到可用的最新版本。依赖的处理方式取决于所用的 upgrade-strategy。"
             ),
         )
 
@@ -260,7 +407,7 @@ class InstallCommand(RequirementCommand):
                 '"eager" - dependencies are upgraded regardless of '
                 "whether the currently installed version satisfies the "
                 "requirements of the upgraded package(s). "
-                '"only-if-needed" -  are upgraded only when they 不要 '
+                '"only-if-needed" -  are upgraded only when they do not '
                 "satisfy the requirements of the upgraded package(s)."
             ),
         )
@@ -269,7 +416,7 @@ class InstallCommand(RequirementCommand):
             "--force-reinstall",
             dest="force_reinstall",
             action="store_true",
-            help="Reinstall all packages even if they are already up-to-date.",
+            help="即使所有包都是最新的，也重新安装一遍。",
         )
 
         self.cmd_opts.add_option(
@@ -278,10 +425,7 @@ class InstallCommand(RequirementCommand):
             dest="ignore_installed",
             action="store_true",
             help=(
-                "Ignore the installed packages, overwriting them. "
-                "This can break your system if the existing package "
-                "is of a different version or was installed "
-                "with a different package manager!"
+                "忽略已安装的包并直接覆盖。若已存在的包版本不同，或用其他包管理器安装，这可能破坏你的系统！"
             ),
         )
 
@@ -298,14 +442,14 @@ class InstallCommand(RequirementCommand):
             action="store_true",
             dest="compile",
             default=True,
-            help="编译Python资源文件到字节码",
+            help="把 Python 源文件编译为字节码",
         )
 
         self.cmd_opts.add_option(
             "--no-compile",
             action="store_false",
             dest="compile",
-            help="不要编译Python资源文件到字节码",
+            help="不把 Python 源文件编译为字节码",
         )
 
         self.cmd_opts.add_option(
@@ -313,14 +457,14 @@ class InstallCommand(RequirementCommand):
             action="store_false",
             dest="warn_script_location",
             default=True,
-            help="不要在将脚本安装到非PATH路径的时候弹出警告。",
+            help="把脚本安装到 PATH 之外时不发出警告",
         )
         self.cmd_opts.add_option(
             "--no-warn-conflicts",
             action="store_false",
             dest="warn_about_conflicts",
             default=True,
-            help="不要警告损坏的依赖",
+            help="对损坏的依赖关系不发出警告",
         )
         self.cmd_opts.add_option(cmdoptions.require_hashes())
         self.cmd_opts.add_option(cmdoptions.no_require_hashes())
@@ -347,10 +491,13 @@ class InstallCommand(RequirementCommand):
             metavar="file",
             default=None,
             help=(
-                "生成 JSON 文件，描述 pip 为安装指定依赖所执行的操作。"
-                "可与 --dry-run 和 --ignore-installed 配合使用，仅对依赖进行解析。"
-                "若文件名使用 -，则输出到标准输出。"
-                "输出到标准输出时，请搭配 --quiet 参数，避免 pip 日志和 JSON 内容混杂。"
+                "Generate a JSON file describing what pip did to install "
+                "the provided requirements. "
+                "Can be used in combination with --dry-run and --ignore-installed "
+                "to 'resolve' the requirements. "
+                "When - is used as file name it writes to stdout. "
+                "When writing to stdout, please combine with the --quiet option "
+                "to avoid mixing pip logging output with JSON output."
             ),
         )
 
@@ -368,7 +515,7 @@ class InstallCommand(RequirementCommand):
     @with_cleanup
     def run(self, options: Values, args: list[str]) -> int:
         if options.use_user_site and options.target_dir is not None:
-            raise CommandError("不能同时使用 '--user' 和 '--target' 参数")
+            raise CommandError("不能把 '--user' 与 '--target' 组合使用")
 
         # Check whether the environment we're installing into is externally
         # managed, as specified in PEP 668. Specifying --root, --target, or
@@ -396,7 +543,7 @@ class InstallCommand(RequirementCommand):
         cmdoptions.check_dist_restriction(options, check_target=True)
         cmdoptions.check_release_control_exclusive(options)
 
-        logger.verbose("正在使用：%s。", get_pip_version())
+        logger.verbose("Using %s", get_pip_version())
         options.use_user_site = decide_user_install(
             options.use_user_site,
             prefix_path=options.prefix_path,
@@ -417,7 +564,7 @@ class InstallCommand(RequirementCommand):
                 # fmt: on
             ):
                 raise CommandError(
-                    "目标路径存在，但是它不是一个文件夹，将不再继续。"
+                    "目标路径已存在但不是目录，不再继续。"
                 )
 
             # Create a target directory for using with the target option
@@ -479,7 +626,7 @@ class InstallCommand(RequirementCommand):
             if options.json_report_file:
                 report = InstallationReport(requirement_set.requirements_to_install)
                 if options.json_report_file == "-":
-                    print_json(data=report.to_dict())
+                    rich.print_json(data=report.to_dict())
                 else:
                     with open(options.json_report_file, "w", encoding="utf-8") as f:
                         json.dump(report.to_dict(), f, indent=2, ensure_ascii=False)
@@ -491,7 +638,7 @@ class InstallCommand(RequirementCommand):
                 )
                 if would_install_items:
                     write_output(
-                        "将要安装 %s。",
+                        "将会安装 %s",
                         " ".join("-".join(item) for item in would_install_items),
                     )
                 return SUCCESS
@@ -543,12 +690,14 @@ class InstallCommand(RequirementCommand):
             if options.target_dir or options.prefix_path:
                 warn_script_location = False
 
-            # Warn on late imports so we don't silently pick up a module
+            # Block late imports so we don't silently pick up a module
             # from a distribution pip is about to install.
-            try:
-                _eagerly_import_modules()
-            finally:
-                _prevent_further_imports()
+            module_names = (*_INTERNAL_EAGER_IMPORTS, *pip._EAGER_IMPORTS)
+            _eagerly_import_modules(module_names)
+            _reify_lazy_imports(module_names)
+            self._import_guard.enter_context(
+                _prevent_further_imports(until_process_exit=self._cli)
+            )
 
             installed = install_given_reqs(
                 to_install,
@@ -594,8 +743,10 @@ class InstallCommand(RequirementCommand):
             self._handle_target_dir(
                 options.target_dir, target_temp_dir, options.upgrade
             )
+
         if options.root_user_action == "warn":
             warn_if_run_as_root()
+
         return SUCCESS
 
     def _handle_target_dir(
@@ -603,8 +754,6 @@ class InstallCommand(RequirementCommand):
     ) -> None:
         ensure_dir(target_dir)
 
-        # Checking both purelib and platlib directories for installed
-        # packages to be moved to target directory
         lib_dir_list = []
 
         # Checking both purelib and platlib directories for installed
@@ -623,24 +772,30 @@ class InstallCommand(RequirementCommand):
 
         for lib_dir in lib_dir_list:
             for item in os.listdir(lib_dir):
+                # Do not move library directories a second time as data.
                 if lib_dir == data_dir:
                     ddir = os.path.join(data_dir, item)
                     if any(s.startswith(ddir) for s in lib_dir_list[:-1]):
                         continue
+
                 target_item_dir = os.path.join(target_dir, item)
-                if os.path.exists(target_item_dir):
+
+                # Keep dangling links subject to the same replacement policy.
+                if os.path.lexists(target_item_dir):
                     if not upgrade:
                         logger.warning(
-                            "目标目录 %s 已存在。请指定 --upgrade 来强制覆盖。",
+                            "目标目录 %s 已存在。请指定 --upgrade 强制替换。",
                             target_item_dir,
                         )
                         continue
+
                     if os.path.islink(target_item_dir):
                         logger.warning(
-                            "目标目录 %s 已存在且为软链接。pip 不会自动替换链接，如需替换请手动删除。",
+                            "目标目录 %s 已存在且是一个链接。pip 不会自动替换链接，如需替换请先自行删除。",
                             target_item_dir,
                         )
                         continue
+
                     if os.path.isdir(target_item_dir):
                         shutil.rmtree(target_item_dir)
                     else:
@@ -655,7 +810,7 @@ class InstallCommand(RequirementCommand):
             return check_install_conflicts(to_install)
         except Exception:
             logger.exception(
-                "检查依赖冲突时出错。请到 pip 的问题跟踪器提交反馈：https://github.com/pypa/pip/issues/new"
+                "检查冲突时出错。请在 pip 的问题跟踪系统中提交 issue：https://github.com/pypa/pip/issues/new"
             )
             return None
 
@@ -669,13 +824,12 @@ class InstallCommand(RequirementCommand):
         parts: list[str] = []
         if resolver_variant == "legacy":
             parts.append(
-                "pip的旧版依赖解析器在选择软件包时不会检查依赖冲突。该行为是产生以下依赖冲突的原因。"
+                "pip 的旧版依赖解析器在选择包时不考虑依赖冲突。以下依赖冲突正是由此造成的。"
             )
         else:
             assert resolver_variant == "resolvelib"
             parts.append(
-                "pip的依赖解析器目前不会考虑 "
-                "所有已安装的软件包。该行为是产生以下依赖冲突的原因。"
+                "pip 的依赖解析器目前不会考虑所有已安装的包。以下依赖冲突正是由此造成的。"
             )
 
         # NOTE: There is some duplication here, with commands/check.py
@@ -683,8 +837,7 @@ class InstallCommand(RequirementCommand):
             version = package_set[project_name][0]
             for dependency in missing[project_name]:
                 message = (
-                    f"{project_name} {version} 依赖于 {dependency[1]}, "
-                    "但是没有被安装。"
+                    f"{project_name} {version} requires {dependency[1]}，但该包未安装。"
                 )
                 parts.append(message)
 
@@ -692,8 +845,7 @@ class InstallCommand(RequirementCommand):
             version = package_set[project_name][0]
             for dep_name, dep_version, req in conflicting[project_name]:
                 message = (
-                    "{name} {version} 依赖于 {requirement}, but {you} have "
-                    "{dep_name} {dep_version} which is incompatible."
+                    "{name} {version} 要求 {requirement}，但 {you} 安装的 {dep_name} {dep_version} 与之不兼容。"
                 ).format(
                     name=project_name,
                     version=version,
@@ -710,13 +862,22 @@ class InstallCommand(RequirementCommand):
 def installed_packages_summary(
     installed: list[InstallationResult], env: BaseEnvironment
 ) -> str:
+    if not installed:
+        return ""
+
     # Format a summary of installed packages, with extra care to
     # display a package name as it was requested by the user.
     installed.sort(key=operator.attrgetter("name"))
     summary = []
+
+    # Only read versions for packages included in the summary.
+    installed_names = {canonicalize_name(package.name) for package in installed}
     installed_versions = {}
     for distribution in env.iter_all_distributions():
-        installed_versions[distribution.canonical_name] = distribution.version
+        name = distribution.canonical_name
+        if name in installed_names:
+            installed_versions[name] = distribution.version
+
     for package in installed:
         display_name = package.name
         version = installed_versions.get(canonicalize_name(display_name), None)
@@ -726,9 +887,7 @@ def installed_packages_summary(
             text = display_name
         summary.append(text)
 
-    if not summary:
-        return ""
-    return f"安装成功：{' '.join(summary)}"
+    return f"已成功安装 {' '.join(summary)}"
 
 
 def get_lib_location_guesses(
@@ -774,27 +933,26 @@ def decide_user_install(
     # In some cases (config from tox), use_user_site can be set to an integer
     # rather than a bool, which 'use_user_site is False' wouldn't catch.
     if (use_user_site is not None) and (not use_user_site):
-        logger.debug("Non-user install by explicit request")
+        logger.debug("按显式请求进行非用户安装")
         return False
 
     # If we have been asked for a user install explicitly, check compatibility.
     if use_user_site:
         if prefix_path:
             raise CommandError(
-                "不能同时使用 '--user' 和 '--prefix'，二者代表不同的安装位置"
+                "不能把 '--user' 与 '--prefix' 组合使用，因为二者隐含不同的安装位置"
             )
         if virtualenv_no_global():
             raise InstallationError(
-                "无法执行 '--user' 安装。当前 Python 已禁用用户 site-packages。"
+                "无法执行 '--user' 安装。该虚拟环境中看不到用户的 site-packages。"
             )
         # Catch all remaining cases which honour the site.ENABLE_USER_SITE
         # value, such as a plain Python installation (e.g. no virtualenv).
         if not site.ENABLE_USER_SITE:
             raise InstallationError(
-                "Can not perform a '--user' install. User site-packages "
-                "are disabled for this Python."
+                "无法执行 '--user' 安装。当前 Python 已禁用用户的 site-packages。"
             )
-        logger.debug("User install by explicit request")
+        logger.debug("按显式请求进行用户安装")
         return True
 
     # If we are here, user installs have not been explicitly requested/avoided
@@ -802,22 +960,22 @@ def decide_user_install(
 
     # user install incompatible with --prefix/--target
     if prefix_path or target_dir:
-        logger.debug("根据明确请求执行用户目录安装")
+        logger.debug("由于指定了 --prefix 或 --target 选项，进行非用户安装")
         return False
 
     # If user installs are not enabled, choose a non-user install
     if not site.ENABLE_USER_SITE:
-        logger.debug("因指定 --prefix 或 --target 参数，不使用用户目录安装")
+        logger.debug("由于用户的 site-packages 被禁用，进行非用户安装")
         return False
 
     # If we have permission for a non-user install, do that,
     # otherwise do a user install.
     if site_packages_writable(root=root_path, isolated=isolated_mode):
-        logger.debug("Non-user install because site-packages writeable")
+        logger.debug("由于 site-packages 可写，进行非用户安装")
         return False
 
     logger.info(
-        "默认使用用户目录安装，因为普通 site-packages 目录不可写"
+        "由于常规 site-packages 不可写，默认改为用户安装"
     )
     return True
 
@@ -825,14 +983,11 @@ def decide_user_install(
 def create_os_error_message(
     error: OSError, show_traceback: bool, using_user_site: bool
 ) -> str:
-    """Format an error message for an OSError
-
-    It may occur anytime during the execution of the install command.
-    """
+    "为 OSError 格式化错误消息\n\n    它可能在安装命令执行的任何时刻发生。\n    "
     parts = []
 
     # Mention the error if we are not going to show a traceback
-    parts.append("因操作系统错误，无法安装软件包")
+    parts.append("由于 OSError，无法安装包")
     if not show_traceback:
         parts.append(": ")
         parts.append(str(error))
@@ -845,7 +1000,7 @@ def create_os_error_message(
     # Suggest useful actions to the user:
     #  (1) using user site-packages or (2) verifying the permissions
     if error.errno == errno.EACCES:
-        user_option_part = "可考虑使用 `--user` 参数"
+        user_option_part = "可以考虑使用 `--user` 选项"
         permissions_part = "请检查权限"
 
         if not running_under_virtualenv() and not using_user_site:
@@ -863,7 +1018,7 @@ def create_os_error_message(
     # Suggest to check "pip config debug" in case of invalid proxy
     if type(error) is InvalidProxyURL:
         parts.append(
-            '可尝试使用 "pip config debug" 检查本地代理配置'
+            "可以用 \"pip config debug\" 检查本地代理配置"
         )
         parts.append(".\n")
 
@@ -875,12 +1030,10 @@ def create_os_error_message(
     if WINDOWS and error.errno in (errno.EINVAL, errno.ENOENT) and error.filename:
         if any(len(part) > 255 for part in Path(error.filename).parts):
             parts.append(
-                "提示：该错误可能是文件或文件夹名称超过255个字符导致，"
-                "即使开启长路径支持，Windows 仍存在该限制。\n "
+                "提示：此错误可能由文件名或文件夹名超过 255 个字符引起，这是 Windows 的限制，即使启用了长路径也不例外。\n "
             )
         if len(error.filename) > 260:
             parts.append(
-                "提示：出现该错误可能是因为当前系统未开启 Windows 长路径支持。"
-                "你可以在 https://pip.pypa.io/warnings/enable-long-paths\n"
+                "提示：此错误可能是因为本系统未启用 Windows 长路径支持。启用方法见 https://pip.pypa.io/warnings/enable-long-paths\n"
             )
     return "".join(parts).strip() + "\n"

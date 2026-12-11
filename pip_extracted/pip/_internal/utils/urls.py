@@ -8,10 +8,7 @@ from .packaging import get_requirement
 
 
 def path_to_url(path: str) -> str:
-    """
-    Convert a path to a file: URL.  The path will be made absolute and have
-    quoted path parts.
-    """
+    "\n    把路径转换为 file: URL。该路径会被转为绝对路径，并对其\n    路径部分做转义。\n    "
     import urllib.request
 
     path = os.path.normpath(os.path.abspath(path))
@@ -20,14 +17,12 @@ def path_to_url(path: str) -> str:
 
 
 def url_to_path(url: str) -> str:
-    """
-    Convert a file: URL to a path.
-    """
+    "\n    把 file: URL 转换为路径。\n    "
     import urllib.request
 
     assert url.startswith(
         "file:"
-    ), f"You can only turn file: urls into filenames (not {url!r})"
+    ), f"只能把 file: url 转换为文件名（不能是 {url!r})"
 
     _, netloc, path, _, _ = urllib.parse.urlsplit(url)
 
@@ -39,7 +34,7 @@ def url_to_path(url: str) -> str:
         netloc = "\\\\" + netloc
     else:
         raise ValueError(
-            f"non-local file URIs are not supported on this platform: {url!r}"
+            f"当前平台不支持非本地文件 URI：{url!r}"
         )
 
     path = urllib.request.url2pathname(netloc + path)

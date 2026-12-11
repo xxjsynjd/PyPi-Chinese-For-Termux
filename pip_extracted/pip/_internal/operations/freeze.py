@@ -103,14 +103,12 @@ def freeze(
 
                     if not line_req.name:
                         logger.info(
-                            "Skipping line in requirement file [%s] because "
-                            "it's not clear what it would install: %s",
+                            "跳过依赖要求文件中的第 [%s] 行，因为无法确定它会安装什么：%s",
                             req_file_path,
                             line.strip(),
                         )
                         logger.info(
-                            "  (add #egg=PackageName to the URL to avoid"
-                            " this warning)"
+                            "  （可在 URL 后加上 #egg=PackageName 以避免此警告）"
                         )
                     else:
                         line_req_canonical_name = canonicalize_name(line_req.name)
@@ -119,8 +117,7 @@ def freeze(
                             # but has been processed already
                             if not req_files[line_req.name]:
                                 logger.warning(
-                                    "Requirement file [%s] contains %s, but "
-                                    "package %r is not installed",
+                                    "依赖要求文件 [%s] 中包含 %s，但包 %r 未安装",
                                     req_file_path,
                                     COMMENT_RE.sub("", line).strip(),
                                     line_req.name,
@@ -137,12 +134,12 @@ def freeze(
         for name, files in req_files.items():
             if len(files) > 1:
                 logger.warning(
-                    "Requirement %s included multiple times [%s]",
+                    "依赖要求 %s 被多次包含 [%s]",
                     name,
                     ", ".join(sorted(set(files))),
                 )
 
-        yield ("## The following requirements were added by pip freeze:")
+        yield ("## 以下依赖要求由 pip freeze 添加：")
     for installation in sorted(installations.values(), key=lambda x: x.name.lower()):
         if installation.canonical_name not in skip:
             yield str(installation).rstrip()
@@ -159,10 +156,7 @@ def _format_as_name_version(dist: BaseDistribution) -> str:
 
 
 def _get_editable_info(dist: BaseDistribution) -> _EditableInfo:
-    """
-    Compute and return values (req, comments) for use in
-    FrozenRequirement.from_dist().
-    """
+    "\n    计算并返回供 FrozenRequirement.from_dist() 使用的值（req、comments）。\n    "
     editable_project_location = dist.editable_project_location
     assert editable_project_location
     location = os.path.normcase(os.path.abspath(editable_project_location))
@@ -174,13 +168,13 @@ def _get_editable_info(dist: BaseDistribution) -> _EditableInfo:
     if vcs_backend is None:
         display = _format_as_name_version(dist)
         logger.debug(
-            'No VCS found for editable requirement "%s" in: %r',
+            "找不到可编辑依赖要求 \"%s\" 的 VCS（位置：%r）",
             display,
             location,
         )
         return _EditableInfo(
             requirement=location,
-            comments=[f"# Editable install with no version control ({display})"],
+            comments=[f"# 无版本控制的可编辑安装（{display})"],
         )
 
     vcs_name = type(vcs_backend).__name__
@@ -191,36 +185,34 @@ def _get_editable_info(dist: BaseDistribution) -> _EditableInfo:
         display = _format_as_name_version(dist)
         return _EditableInfo(
             requirement=location,
-            comments=[f"# Editable {vcs_name} install with no remote ({display})"],
+            comments=[f"# 可编辑 {vcs_name} 安装，无远程仓库（{display})"],
         )
     except RemoteNotValidError as ex:
         display = _format_as_name_version(dist)
         return _EditableInfo(
             requirement=location,
             comments=[
-                f"# Editable {vcs_name} install ({display}) with either a deleted "
-                f"local remote or invalid URI:",
+                f"# 可编辑 {vcs_name} install ({display}），其本地远程仓库已被删除或 URI 无效：",
                 f"# '{ex.url}'",
             ],
         )
     except BadCommand:
         logger.warning(
-            "cannot determine version of editable source in %s "
-            "(%s command not found in path)",
+            "无法确定 %s 中可编辑源码的版本（在 path 中找不到 %s 命令）",
             location,
             vcs_backend.name,
         )
         return _EditableInfo(requirement=location, comments=[])
     except InstallationError as exc:
-        logger.warning("Error when trying to get requirement for VCS system %s", exc)
+        logger.warning("尝试获取 VCS 系统 %s 的依赖要求时出错", exc)
     else:
         return _EditableInfo(requirement=req, comments=[])
 
-    logger.warning("Could not determine repository location of %s", location)
+    logger.warning("无法确定 %s 的仓库位置", location)
 
     return _EditableInfo(
         requirement=location,
-        comments=["## !! Could not determine repository location"],
+        comments=["## !! 无法确定仓库位置"],
     )
 
 

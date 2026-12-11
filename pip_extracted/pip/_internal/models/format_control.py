@@ -6,7 +6,7 @@ from pip._internal.exceptions import CommandError
 
 
 class FormatControl:
-    """Helper for managing formats from which a package can be installed."""
+    "用于管理包可从哪些格式安装的辅助工具。"
 
     __slots__ = ["no_binary", "only_binary"]
 
@@ -39,7 +39,7 @@ class FormatControl:
     def handle_mutual_excludes(value: str, target: set[str], other: set[str]) -> None:
         if value.startswith("-"):
             raise CommandError(
-                "--no-binary / --only-binary option requires 1 argument."
+                "--no-binary / --only-binary 选项需要 1 个参数。"
             )
         new = value.split(",")
         while ":all:" in new:

@@ -18,9 +18,7 @@ logger = logging.getLogger(__name__)
 
 
 class PipXmlrpcTransport(xmlrpc.client.Transport):
-    """Provide a `xmlrpclib.Transport` implementation via a `PipSession`
-    object.
-    """
+    "通过 `PipSession` 对象提供 `xmlrpclib.Transport` 实现。\n    "
 
     def __init__(
         self, index_url: str, session: PipSession, use_datetime: bool = False
@@ -54,7 +52,7 @@ class PipXmlrpcTransport(xmlrpc.client.Transport):
         except NetworkConnectionError as exc:
             assert exc.response
             logger.critical(
-                "HTTP error %s while getting %s",
+                "出现 HTTP 错误 %s，获取目标 %s",
                 exc.response.status_code,
                 url,
             )

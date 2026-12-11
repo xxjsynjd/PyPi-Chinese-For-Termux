@@ -26,11 +26,7 @@ IndexCandidateInfo = tuple[_BaseVersion, Callable[[], Candidate | None]]
 
 
 def _iter_built(infos: Iterator[IndexCandidateInfo]) -> Iterator[Candidate]:
-    """Iterator for ``FoundCandidates``.
-
-    This iterator is used when the package is not already installed. Candidates
-    from index come later in their normal ordering.
-    """
+    "``FoundCandidates`` 的迭代器。\n\n    当包尚未安装时使用该迭代器。来自索引的候选会按其正常顺序排在后面。\n    "
     versions_found: set[_BaseVersion] = set()
     for version, func in infos:
         if version in versions_found:
@@ -39,9 +35,7 @@ def _iter_built(infos: Iterator[IndexCandidateInfo]) -> Iterator[Candidate]:
             candidate = func()
         except MetadataInvalid as e:
             logger.warning(
-                "Ignoring version %s of %s since it has invalid metadata:\n"
-                "%s\n"
-                "Please use pip<24.1 if you need to use this version.",
+                "忽略版本 %s（属于 %s），因为其元数据无效：\n%s\n若需要使用该版本，请使用 pip<24.1。",
                 version,
                 e.ireq.name,
                 e,
@@ -136,7 +130,7 @@ class FoundCandidates(Sequence[Candidate]):
         # Implemented to satisfy the ABC check. This is not needed by the
         # resolver, and should not be used by the provider either (for
         # performance reasons).
-        raise NotImplementedError("don't do this")
+        raise NotImplementedError("不要这样做")
 
     def __iter__(self) -> Iterator[Candidate]:
         infos = self._get_infos()
@@ -152,7 +146,7 @@ class FoundCandidates(Sequence[Candidate]):
         # Implemented to satisfy the ABC check. This is not needed by the
         # resolver, and should not be used by the provider either (for
         # performance reasons).
-        raise NotImplementedError("don't do this")
+        raise NotImplementedError("不要这样做")
 
     def __bool__(self) -> bool:
         if self._bool is not None:

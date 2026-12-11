@@ -1,6 +1,4 @@
-"""
-Package containing all pip commands
-"""
+"\n包含 pip 全部命令的包\n"
 
 from __future__ import annotations
 
@@ -28,100 +26,98 @@ commands_dict: dict[str, CommandInfo] = {
     "install": CommandInfo(
         "pip._internal.commands.install",
         "InstallCommand",
-        "Install packages.",
+        "安装包。",
     ),
     "lock": CommandInfo(
         "pip._internal.commands.lock",
         "LockCommand",
-        "Generate a lock file.",
+        "生成锁文件。",
     ),
     "download": CommandInfo(
         "pip._internal.commands.download",
         "DownloadCommand",
-        "Download packages.",
+        "下载包。",
     ),
     "uninstall": CommandInfo(
         "pip._internal.commands.uninstall",
         "UninstallCommand",
-        "Uninstall packages.",
+        "卸载包。",
     ),
     "freeze": CommandInfo(
         "pip._internal.commands.freeze",
         "FreezeCommand",
-        "Output installed packages in requirements format.",
+        "以依赖要求格式输出已安装的包。",
     ),
     "inspect": CommandInfo(
         "pip._internal.commands.inspect",
         "InspectCommand",
-        "Inspect the python environment.",
+        "检查 Python 环境。",
     ),
     "list": CommandInfo(
         "pip._internal.commands.list",
         "ListCommand",
-        "List installed packages.",
+        "列出已安装的包。",
     ),
     "show": CommandInfo(
         "pip._internal.commands.show",
         "ShowCommand",
-        "Show information about installed packages.",
+        "显示已安装包的信息。",
     ),
     "check": CommandInfo(
         "pip._internal.commands.check",
         "CheckCommand",
-        "Verify installed packages have compatible dependencies.",
+        "校验已安装包的依赖是否兼容。",
     ),
     "config": CommandInfo(
         "pip._internal.commands.configuration",
         "ConfigurationCommand",
-        "Manage local and global configuration.",
+        "管理本地与全局配置。",
     ),
     "search": CommandInfo(
         "pip._internal.commands.search",
         "SearchCommand",
-        "Search PyPI for packages.",
+        "在 PyPI 中搜索包。",
     ),
     "cache": CommandInfo(
         "pip._internal.commands.cache",
         "CacheCommand",
-        "Inspect and manage pip's wheel cache.",
+        "查看并管理 pip 的 wheel 缓存。",
     ),
     "index": CommandInfo(
         "pip._internal.commands.index",
         "IndexCommand",
-        "Inspect information available from package indexes.",
+        "查看包索引中可用的信息。",
     ),
     "wheel": CommandInfo(
         "pip._internal.commands.wheel",
         "WheelCommand",
-        "Build wheels from your requirements.",
+        "根据依赖要求构建 wheel。",
     ),
     "hash": CommandInfo(
         "pip._internal.commands.hash",
         "HashCommand",
-        "Compute hashes of package archives.",
+        "计算包归档文件的哈希值。",
     ),
     "completion": CommandInfo(
         "pip._internal.commands.completion",
         "CompletionCommand",
-        "A helper command used for command completion.",
+        "用于命令补全的辅助命令。",
     ),
     "debug": CommandInfo(
         "pip._internal.commands.debug",
         "DebugCommand",
-        "Show information useful for debugging.",
+        "显示有助于调试的信息。",
     ),
     "help": CommandInfo(
         "pip._internal.commands.help",
         "HelpCommand",
-        "Show help for commands.",
+        "显示命令帮助。",
     ),
 }
 
 
 def create_command(name: str, **kwargs: Any) -> Command:
-    """
-    Create an instance of the Command class with the given name.
-    """
+    "\n    以给定名称创建 Command 类的实例。\n    "
     module_path, class_name, summary = commands_dict[name]
     module = importlib.import_module(module_path)
 
@@ -133,7 +129,7 @@ def create_command(name: str, **kwargs: Any) -> Command:
 
 
 def get_similar_commands(name: str) -> str | None:
-    """Command name auto-correct."""
+    "命令名自动纠正。"
     from difflib import get_close_matches
 
     name = name.lower()

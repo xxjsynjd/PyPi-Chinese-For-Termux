@@ -74,28 +74,24 @@ def get_vendor_version_from_module(module_name: str) -> str | None:
 
 
 def show_actual_vendor_versions(vendor_txt_versions: dict[str, str]) -> None:
-    """Log the actual version and print extra info if there is
-    a conflict or if the actual version could not be imported.
-    """
+    "记录实际版本，并在出现冲突或无法导入实际版本时打印额外信息。\n    "
     for module_name, expected_version in vendor_txt_versions.items():
         extra_message = ""
         actual_version = get_vendor_version_from_module(module_name)
         if not actual_version:
             extra_message = (
-                " (Unable to locate actual module version, using"
-                " vendor.txt specified version)"
+                "（无法定位实际模块版本，使用 vendor.txt 中指定的版本）"
             )
             actual_version = expected_version
         elif parse_version(actual_version) != parse_version(expected_version):
             extra_message = (
-                " (CONFLICT: vendor.txt suggests version should"
-                f" be {expected_version})"
+                f"（冲突：vendor.txt 建议版本应为 {expected_version})"
             )
         logger.info("%s==%s%s", module_name, actual_version, extra_message)
 
 
 def show_vendor_versions() -> None:
-    logger.info("vendored library versions:")
+    logger.info("内置库版本：")
 
     vendor_txt_versions = create_vendor_txt_map()
     with indent_log():
@@ -114,7 +110,7 @@ def show_tags(options: Values) -> None:
     if formatted_target:
         suffix = f" (target: {formatted_target})"
 
-    msg = f"Compatible tags: {len(tags)}{suffix}"
+    msg = f"兼容标签：{len(tags)}{suffix}"
     logger.info(msg)
 
     if options.verbose < 1 and len(tags) > tag_limit:
@@ -128,7 +124,7 @@ def show_tags(options: Values) -> None:
             logger.info(str(tag))
 
         if tags_limited:
-            msg = f"...\n[First {tag_limit} tags shown. Pass --verbose to show all.]"
+            msg = f"...\n[First {tag_limit} 个标签，使用 --verbose 可显示全部。]"
             logger.info(msg)
 
 
@@ -150,12 +146,9 @@ def ca_bundle_info(config: Configuration) -> str:
 
 
 class DebugCommand(Command):
-    """
-    Display debug information.
-    """
+    "\n    显示调试信息。\n    "
 
-    usage = """
-      %prog <options>"""
+    usage = "\n      %prog <options>"
     ignore_require_venv = True
 
     def add_options(self) -> None:
@@ -165,10 +158,7 @@ class DebugCommand(Command):
 
     def run(self, options: Values, args: list[str]) -> int:
         logger.warning(
-            "This command is only meant for debugging. "
-            "Do not use this with automation for parsing and getting these "
-            "details, since the output and options of this command may "
-            "change without notice."
+            "此命令仅用于调试。不要把它用于自动化解析或获取这些细节，因为本命令的输出与选项可能在不通知的情况下变化。"
         )
         show_value("pip version", get_pip_version())
         show_value("sys.version", sys.version)
@@ -182,7 +172,7 @@ class DebugCommand(Command):
         show_value("sys.platform", sys.platform)
         show_sys_implementation()
 
-        show_value("'cert' config value", ca_bundle_info(self.parser.config))
+        show_value("'cert' 配置值", ca_bundle_info(self.parser.config))
         show_value("REQUESTS_CA_BUNDLE", os.environ.get("REQUESTS_CA_BUNDLE"))
         show_value("CURL_CA_BUNDLE", os.environ.get("CURL_CA_BUNDLE"))
         show_value("pip._vendor.certifi.where()", where())

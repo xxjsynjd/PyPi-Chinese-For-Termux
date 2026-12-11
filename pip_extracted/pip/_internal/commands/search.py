@@ -33,10 +33,9 @@ logger = logging.getLogger(__name__)
 
 
 class SearchCommand(Command, SessionCommandMixin):
-    """Search for PyPI packages whose name or summary contains <query>."""
+    "搜索名称或摘要中包含 <查询词> 的 PyPI 包。"
 
-    usage = """
-      %prog [options] <query>"""
+    usage = "\n      %prog [options] <query>"
     ignore_require_venv = True
 
     def add_options(self) -> None:
@@ -46,14 +45,14 @@ class SearchCommand(Command, SessionCommandMixin):
             dest="index",
             metavar="URL",
             default=PyPI.pypi_url,
-            help="Base URL of Python Package Index (default %default)",
+            help="Python 包索引的基础 URL（默认 %default）",
         )
 
         self.parser.insert_option_group(0, self.cmd_opts)
 
     def run(self, options: Values, args: list[str]) -> int:
         if not args:
-            raise CommandError("Missing required argument (search query).")
+            raise CommandError("缺少必需参数（搜索关键词）。")
         query = args
         pypi_hits = self.search(query, options)
         hits = transform_hits(pypi_hits)
@@ -78,7 +77,7 @@ class SearchCommand(Command, SessionCommandMixin):
             hits = pypi.search({"name": query, "summary": query}, "or")
         except xmlrpc.client.Fault as fault:
             message = (
-                f"XMLRPC request failed [code: {fault.faultCode}]\n{fault.faultString}"
+                f"XMLRPC 请求失败 [代码：{fault.faultCode}]\n{fault.faultString}"
             )
             raise CommandError(message)
         assert isinstance(hits, list)
@@ -86,11 +85,7 @@ class SearchCommand(Command, SessionCommandMixin):
 
 
 def transform_hits(hits: list[dict[str, str]]) -> list[TransformedHit]:
-    """
-    The list from pypi is really a list of versions. We want a list of
-    packages with the list of versions stored inline. This converts the
-    list from pypi into one we can use.
-    """
+    "\n    PyPI 返回的列表实际上是版本列表。我们需要的是包含内联版本列表的包列表。\n    这里把 PyPI 返回的列表转换成可用的形式。\n    "
     packages: dict[str, TransformedHit] = OrderedDict()
     for hit in hits:
         name = hit["name"]
@@ -116,14 +111,14 @@ def transform_hits(hits: list[dict[str, str]]) -> list[TransformedHit]:
 def print_dist_installation_info(latest: str, dist: BaseDistribution | None) -> None:
     if dist is not None:
         with indent_log():
-            write_output("INSTALLED: %s", dist.version)
+            write_output("已安装：%s", dist.version)
             if parse_version(latest).pre:
                 write_output(
-                    "LATEST:    %s (pre-release; install with `pip install --pre`)",
+                    "最新版：  %s（预发布版；用 `pip install --pre` 安装）",
                     latest,
                 )
             else:
-                write_output("LATEST:    %s", latest)
+                write_output("最新版：  %s", latest)
 
 
 def get_installed_distribution(name: str) -> BaseDistribution | None:

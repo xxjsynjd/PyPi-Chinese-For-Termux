@@ -25,16 +25,13 @@ ORIGIN_JSON_NAME = "origin.json"
 
 
 def _hash_dict(d: dict[str, str]) -> str:
-    """Return a stable sha224 of a dictionary."""
+    "返回字典的稳定 sha224 摘要。"
     s = json.dumps(d, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     return hashlib.sha224(s.encode("ascii")).hexdigest()
 
 
 class Cache:
-    """An abstract class - provides cache directories for data from links
-
-    :param cache_dir: The root of the cache.
-    """
+    "抽象类 —— 为来自链接的数据提供缓存目录\n\n    :param cache_dir: 缓存根目录。"
 
     def __init__(self, cache_dir: str) -> None:
         super().__init__()
@@ -42,7 +39,7 @@ class Cache:
         self.cache_dir = cache_dir or None
 
     def _get_cache_path_parts(self, link: Link) -> list[str]:
-        """Get parts of part that must be os.path.joined with cache_dir"""
+        "获取需要用 os.path.join 与 cache_dir 拼接的路径片段"
 
         # We want to generate an url to use as our cache key, we don't want to
         # just reuse the URL because it might have other items in the fragment
@@ -85,7 +82,7 @@ class Cache:
         return []
 
     def get_path_for_link(self, link: Link) -> str:
-        """Return a directory to store cached items in for link."""
+        "返回用于存放该链接缓存条目的目录。"
         raise NotImplementedError()
 
     def get(
@@ -94,14 +91,12 @@ class Cache:
         package_name: str | None,
         supported_tags: list[Tag],
     ) -> Link:
-        """Returns a link to a cached item if it exists, otherwise returns the
-        passed link.
-        """
+        "若存在缓存条目则返回指向该条目的链接，否则返回传入的链接。"
         raise NotImplementedError()
 
 
 class SimpleWheelCache(Cache):
-    """A cache of wheels for future installs."""
+    "供后续安装复用的 wheel 缓存。"
 
     def __init__(self, cache_dir: str) -> None:
         super().__init__(cache_dir)
@@ -148,8 +143,7 @@ class SimpleWheelCache(Cache):
                 continue
             if wheel.name != canonical_package_name:
                 logger.debug(
-                    "Ignoring cached wheel %s for %s as it "
-                    "does not match the expected distribution name %s.",
+                    "忽略缓存 wheel %s（属于 %s），因为它与预期的分发包名 %s 不一致。",
                     wheel_name,
                     link,
                     package_name,
@@ -174,7 +168,7 @@ class SimpleWheelCache(Cache):
 
 
 class EphemWheelCache(SimpleWheelCache):
-    """A SimpleWheelCache that creates it's own temporary cache directory"""
+    "自行创建临时缓存目录的 SimpleWheelCache"
 
     def __init__(self) -> None:
         self._temp_dir = TempDirectory(
@@ -202,7 +196,7 @@ class CacheEntry:
                 )
             except Exception as e:
                 logger.warning(
-                    "Ignoring invalid cache entry origin file %s for %s (%s)",
+                    "忽略无效的缓存条目来源文件 %s（属于 %s，%s）",
                     origin_direct_url_path,
                     link.filename,
                     e,
@@ -210,11 +204,7 @@ class CacheEntry:
 
 
 class WheelCache(Cache):
-    """Wraps EphemWheelCache and SimpleWheelCache into a single Cache
-
-    This Cache allows for gracefully degradation, using the ephem wheel cache
-    when a certain link is not found in the simple wheel cache first.
-    """
+    "把 EphemWheelCache 与 SimpleWheelCache 合并成单一的 Cache。\n\n    该 Cache 支持优雅降级：先在 simple wheel 缓存中查找链接，找不到时再使用临时（ephem）wheel 缓存。"
 
     def __init__(self, cache_dir: str) -> None:
         super().__init__(cache_dir)
@@ -244,10 +234,7 @@ class WheelCache(Cache):
         package_name: str | None,
         supported_tags: list[Tag],
     ) -> CacheEntry | None:
-        """Returns a CacheEntry with a link to a cached item if it exists or
-        None. The cache entry indicates if the item was found in the persistent
-        or ephemeral cache.
-        """
+        "若存在缓存条目，返回带有指向该条目链接的 CacheEntry，否则返回 None。缓存条目会标明它来自持久缓存还是临时缓存。"
         retval = self._wheel_cache.get(
             link=link,
             package_name=package_name,
@@ -274,21 +261,21 @@ class WheelCache(Cache):
                 origin = DirectUrl.from_json(origin_path.read_text(encoding="utf-8"))
             except Exception as e:
                 logger.warning(
-                    "Could not read origin file %s in cache entry (%s). "
-                    "Will attempt to overwrite it.",
+                    "无法读取缓存条目中的来源文件 %s（%s）。将尝试覆盖它。",
                     origin_path,
                     e,
                 )
             else:
                 # TODO: use DirectUrl.equivalent when
                 # https://github.com/pypa/pip/pull/10564 is merged.
-                if origin.url != download_info.url:
+                # origin.url is already stripped because it came from the
+                # serialized origin.json file.
+                download_url = download_info.to_dict_compat()["url"]
+                if origin.url != download_url:
                     logger.warning(
-                        "Origin URL %s in cache entry %s does not match download URL "
-                        "%s. This is likely a pip bug or a cache corruption issue. "
-                        "Will overwrite it with the new value.",
+                        "来源 URL %s（位于缓存条目 %s 中）与下载 URL %s 不一致。这很可能是 pip 的缺陷或缓存损坏所致。将用新值覆盖。",
                         origin.url,
                         cache_dir,
-                        download_info.url,
+                        download_url,
                     )
         origin_path.write_text(download_info.to_json(), encoding="utf-8")

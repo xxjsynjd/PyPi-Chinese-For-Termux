@@ -21,18 +21,13 @@ if TYPE_CHECKING:
 
 
 def get_system_sitepackages() -> set[str]:
-    """Get system site packages, as a normalized set of strings."""
+    "获取系统 site-packages 路径，返回规范化后的字符串集合。"
     system_sites = site.getsitepackages()
     return {os.path.normcase(path) for path in system_sites}
 
 
 class VirtualBuildEnvironment(BuildEnvironment):
-    """Legacy build environment implementation.
-
-    Patches sys.path and uses sitecustomize.py to isolate Python processes. It has
-    known bugs and weird edge cases, but it exists as a fallback for platforms where
-    the venv module is unavailable or dysfunctional.
-    """
+    "旧版构建环境实现。\n\n    通过修改 sys.path 并使用 sitecustomize.py 来隔离 Python 进程。存在已知缺陷和古怪的边界情况，但在 venv 模块不可用或工作异常时作为后备方案保留。"
 
     def __init__(self, installer: BuildEnvironmentInstaller) -> None:
         self.python_executable = sys.executable

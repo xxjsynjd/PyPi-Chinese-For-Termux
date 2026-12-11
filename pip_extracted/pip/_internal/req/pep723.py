@@ -3,11 +3,11 @@ from typing import Any
 
 from pip._internal.utils.compat import tomllib
 
-REGEX = r"(?m)^# /// (?P<type>[a-zA-Z0-9-]+)$\s(?P<content>(^#(| .*)$\s)+)^# ///$"
+REGEX = "(?m)^# /// (?P<type>[a-zA-Z0-9-]+)$\\s(?P<content>(^#(| .*)$\\s)+)^# ///$"
 
 
 class PEP723Exception(ValueError):
-    """Raised to indicate a problem when parsing PEP 723 metadata from a script"""
+    "用于表示从脚本解析 PEP 723 元数据时出现问题"
 
     def __init__(self, msg: str) -> None:
         self.msg = msg
@@ -23,7 +23,7 @@ def pep723_metadata(scriptfile: str) -> dict[str, Any]:
     )
 
     if len(matches) > 1:
-        raise PEP723Exception(f"Multiple {name!r} blocks found in {scriptfile!r}")
+        raise PEP723Exception(f"Multiple {name!r} 块，位于 {scriptfile!r}")
     elif len(matches) == 1:
         content = "".join(
             line[2:] if line.startswith("# ") else line[1:]
@@ -32,10 +32,10 @@ def pep723_metadata(scriptfile: str) -> dict[str, Any]:
         try:
             metadata = tomllib.loads(content)
         except Exception as exc:
-            raise PEP723Exception(f"Failed to parse TOML in {scriptfile!r}") from exc
+            raise PEP723Exception(f"解析以下位置的 TOML 失败：{scriptfile!r}") from exc
     else:
         raise PEP723Exception(
-            f"File does not contain {name!r} metadata: {scriptfile!r}"
+            f"文件中不包含 {name!r} metadata: {scriptfile!r}"
         )
 
     return metadata

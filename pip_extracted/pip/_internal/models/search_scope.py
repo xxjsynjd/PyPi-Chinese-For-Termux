@@ -16,9 +16,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True, slots=True)
 class SearchScope:
-    """
-    Encapsulates the locations that pip is configured to search.
-    """
+    "\n    封装 pip 被配置为搜索的位置。\n    "
 
     find_links: list[str]
     index_urls: list[str]
@@ -31,9 +29,7 @@ class SearchScope:
         index_urls: list[str],
         no_index: bool,
     ) -> "SearchScope":
-        """
-        Create a SearchScope object after normalizing the `find_links`.
-        """
+        "\n        在规范化 `find_links` 之后创建 SearchScope 对象。\n        "
         # Build find_links. If an argument starts with ~, it may be
         # a local file relative to a home directory. So try normalizing
         # it and if it exists, use the normalized version.
@@ -54,9 +50,7 @@ class SearchScope:
                 parsed = urllib.parse.urlparse(link)
                 if parsed.scheme == "https":
                     logger.warning(
-                        "pip is configured with locations that require "
-                        "TLS/SSL, however the ssl module in Python is not "
-                        "available."
+                        "pip 配置的地址需要 TLS/SSL，但当前 Python 中没有可用的 ssl 模块。"
                     )
                     break
 
@@ -83,30 +77,26 @@ class SearchScope:
                 # exceptions for malformed URLs
                 if not purl.scheme and not purl.netloc:
                     logger.warning(
-                        'The index url "%s" seems invalid, please provide a scheme.',
+                        "索引 URL “%s” 似乎无效，请提供方案（scheme）。",
                         redacted_index_url,
                     )
 
                 redacted_index_urls.append(redacted_index_url)
 
             lines.append(
-                "正在查找索引: {}".format(", ".join(redacted_index_urls))
+                "正在查看索引：{}".format(", ".join(redacted_index_urls))
             )
 
         if self.find_links:
             lines.append(
-                "Looking in links: {}".format(
+                "正在查看链接：{}".format(
                     ", ".join(redact_auth_from_url(url) for url in self.find_links)
                 )
             )
         return "\n".join(lines)
 
     def get_index_urls_locations(self, project_name: str) -> list[str]:
-        """Returns the locations found via self.index_urls
-
-        Checks the url_name on the main (first in the list) index and
-        use this url_name to produce all locations
-        """
+        "返回通过 self.index_urls 找到的位置\n\n        检查主索引（列表中的第一个）上的 url_name，\n        并用该 url_name 生成所有位置\n        "
 
         def mkurl_pypi_url(url: str) -> str:
             loc = posixpath.join(

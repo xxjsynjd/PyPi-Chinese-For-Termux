@@ -1,4 +1,4 @@
-"""Base pip exception classes."""
+"pip 异常基类。"
 
 from __future__ import annotations
 
@@ -33,11 +33,15 @@ def _prefix_with_indent(
 
 
 class PipError(Exception):
-    """The base pip error."""
+    "pip 错误的基类。"
 
 
 class InstallationError(PipError):
-    """General exception during installation"""
+    "安装过程中的通用异常"
+
+
+class BlockedImportError(InstallationError):
+    "wheel 安装开始后被阻塞的导入。\n\n    否则 ImportError 会被编解码器查找过程吞掉，并把该编解码器缓存为缺失。\n    "
 
 
 class DiagnosticPipError(PipError):
@@ -66,9 +70,9 @@ class DiagnosticPipError(PipError):
     ) -> None:
         # Ensure a proper reference is provided.
         if reference is None:
-            assert hasattr(self, "reference"), "error reference not provided!"
+            assert hasattr(self, "reference"), "未提供错误引用！"
             reference = self.reference
-        assert _is_kebab_case(reference), "error reference must be kebab-case!"
+        assert _is_kebab_case(reference), "错误引用必须是 kebab-case 格式！"
 
         self.kind = kind
         self.reference = reference
@@ -85,13 +89,7 @@ class DiagnosticPipError(PipError):
 
     def __repr__(self) -> str:
         return (
-            f"<{self.__class__.__name__}("
-            f"reference={self.reference!r}, "
-            f"message={self.message!r}, "
-            f"context={self.context!r}, "
-            f"note_stmt={self.note_stmt!r}, "
-            f"hint_stmt={self.hint_stmt!r}"
-            ")>"
+            f"<{self.__class__.__name__}(reference={self.reference!r}，消息={self.message!r}，上下文={self.context!r}，提示语句={self.note_stmt!r}，建议语句={self.hint_stmt!r})>"
         )
 
     def __rich_console__(
@@ -101,7 +99,7 @@ class DiagnosticPipError(PipError):
     ) -> RenderResult:
         colour = "red" if self.kind == "error" else "yellow"
 
-        yield f"[{colour} bold]{self.kind}[/]: [bold]{self.reference}[/]"
+        yield f"[{colour} bold]{self.kind}[/]：[bold]{self.reference}[/]"
         yield ""
 
         if not options.ascii_only:
@@ -139,14 +137,14 @@ class DiagnosticPipError(PipError):
             yield _prefix_with_indent(
                 self.note_stmt,
                 console,
-                prefix="[magenta bold]note[/]: ",
+                prefix="[magenta bold]注意[/]：",
                 indent="      ",
             )
         if self.hint_stmt is not None:
             yield _prefix_with_indent(
                 self.hint_stmt,
                 console,
-                prefix="[cyan bold]hint[/]: ",
+                prefix="[cyan bold]提示[/]：",
                 indent="      ",
             )
 

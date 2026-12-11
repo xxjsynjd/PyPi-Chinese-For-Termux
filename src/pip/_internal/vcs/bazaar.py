@@ -39,7 +39,7 @@ class Bazaar(VersionControl):
     ) -> None:
         rev_display = rev_options.to_display()
         logger.info(
-            "Checking out %s%s to %s",
+            "正在检出 %s%s 到 %s",
             url,
             rev_display,
             display_path(dest),
@@ -103,7 +103,7 @@ class Bazaar(VersionControl):
         )
         for line in urls.splitlines():
             line = line.strip()
-            for x in ("checkout of branch: ", "parent branch: "):
+            for x in ("检出的分支：", "父分支："):
                 if line.startswith(x):
                     repo = line.split(x)[1]
                     if cls._is_local_repository(repo):
@@ -123,7 +123,7 @@ class Bazaar(VersionControl):
 
     @classmethod
     def is_commit_id_equal(cls, dest: str, name: str | None) -> bool:
-        """Always assume the versions don't match"""
+        "始终假定版本不匹配"
         return False
 
 

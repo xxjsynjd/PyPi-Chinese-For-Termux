@@ -8,11 +8,7 @@ _log.init_logging()
 
 
 def main(args: list[str] | None = None) -> int:
-    """This is preserved for old console scripts that may still be referencing
-    it.
-
-    For additional details, see https://github.com/pypa/pip/issues/7498.
-    """
+    "此处保留给可能仍在引用它的旧版控制台脚本。\n\n    更多细节见 https://github.com/pypa/pip/issues/7498。"
     from pip._internal.utils.entrypoints import _wrapper
 
     return _wrapper(args)

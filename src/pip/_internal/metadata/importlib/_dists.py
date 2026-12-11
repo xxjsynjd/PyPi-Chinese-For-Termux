@@ -89,7 +89,7 @@ class WheelDistribution(importlib.metadata.Distribution):
             text = data.decode("utf-8")
         except UnicodeDecodeError as e:
             wheel = self.info_location.parent
-            error = f"Error decoding metadata for {wheel}: {e} in {filename} file"
+            error = f"解码以下对象的元数据时出错：{wheel}: {e} in {filename} file"
             raise UnsupportedWheel(error)
         return text
 
@@ -173,7 +173,7 @@ class Distribution(BaseDistribution):
             )
             return parse_version(version)
         except TypeError:
-            raise BadMetadata(self._dist, reason="invalid metadata entry `version`")
+            raise BadMetadata(self._dist, reason="无效的元数据条目 `version`")
 
     @property
     def raw_version(self) -> str:
@@ -204,7 +204,7 @@ class Distribution(BaseDistribution):
         except ValueError as e:
             # Python 3.15+ validates entry points while parsing.
             raise InstallationError(
-                f"Error parsing entry points for {self.raw_name}: {e}"
+                f"解析以下对象的入口点时出错：{self.raw_name}: {e}"
             ) from e
 
     def _metadata_impl(self) -> email.message.Message:

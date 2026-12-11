@@ -14,28 +14,10 @@ logger = getLogger(__name__)
 
 
 class CacheCommand(Command):
-    """
-    Inspect and manage pip's wheel cache.
-
-    Subcommands:
-
-    - dir: Show the cache directory.
-    - info: Show information about the cache.
-    - list: List filenames of packages stored in the cache.
-    - remove: Remove one or more package from the cache.
-    - purge: Remove all items from the cache.
-
-    ``<pattern>`` can be a glob expression or a package name.
-    """
+    "\n    查看并管理 pip 的 wheel 缓存。\n\n    子命令：\n\n    - dir：显示缓存目录。\n    - info：显示缓存相关信息。\n    - list：列出缓存中存放的包文件名。\n    - remove：从缓存中移除一个或多个包。\n    - purge：清空缓存中的全部内容。\n\n    ``<pattern>`` 可以是通配表达式，也可以是包名。\n    "
 
     ignore_require_venv = True
-    usage = """
-        %prog dir
-        %prog info
-        %prog list [<pattern>] [--format=[human, abspath]]
-        %prog remove <pattern>
-        %prog purge
-    """
+    usage = "\n        %prog dir\n        %prog info\n        %prog list [<pattern>] [--format=[human, abspath]]\n        %prog remove <pattern>\n        %prog purge\n    "
 
     def add_options(self) -> None:
         self.cmd_opts.add_option(
@@ -44,7 +26,7 @@ class CacheCommand(Command):
             dest="list_format",
             default="human",
             choices=("human", "abspath"),
-            help="Select the output format among: human (default) or abspath",
+            help="选择输出格式：human（默认）或 abspath",
         )
 
         self.parser.insert_option_group(0, self.cmd_opts)
@@ -62,13 +44,13 @@ class CacheCommand(Command):
         handler_map = self.handler_map()
 
         if not options.cache_dir:
-            logger.error("pip cache commands can not function since cache is disabled.")
+            logger.error("由于缓存已被禁用，pip cache 命令无法运行。")
             return ERROR
 
         # Determine action
         if not args or args[0] not in handler_map:
             logger.error(
-                "Need an action (%s) to perform.",
+                "需要指定一个要执行的动作（%s）。",
                 ", ".join(sorted(handler_map)),
             )
             return ERROR
@@ -86,13 +68,13 @@ class CacheCommand(Command):
 
     def get_cache_dir(self, options: Values, args: list[str]) -> None:
         if args:
-            raise CommandError("Too many arguments")
+            raise CommandError("参数过多")
 
         logger.info(options.cache_dir)
 
     def get_cache_info(self, options: Values, args: list[str]) -> None:
         if args:
-            raise CommandError("Too many arguments")
+            raise CommandError("参数过多")
 
         num_http_files = len(self._find_http_files(options))
         num_packages = len(self._find_wheels(options, "*"))
@@ -108,13 +90,13 @@ class CacheCommand(Command):
 
         message = (
             textwrap.dedent("""
-                    Package index page cache location (pip v23.3+): {http_cache_location}
-                    Package index page cache location (older pips): {old_http_cache_location}
-                    Package index page cache size: {http_cache_size}
-                    Number of HTTP files: {num_http_files}
-                    Locally built wheels location: {wheels_cache_location}
-                    Locally built wheels size: {wheels_cache_size}
-                    Number of locally built wheels: {package_count}
+                    包索引页面缓存位置（pip v23.3+）： {http_cache_location}
+                    包索引页面缓存位置（旧版 pip）： {old_http_cache_location}
+                    包索引页面缓存大小：{http_cache_size}
+                    HTTP 文件数量：{num_http_files}
+                    本地构建 wheel 位置：{wheels_cache_location}
+                    本地构建 wheel 大小：{wheels_cache_size}
+                    本地构建 wheel 数量：{package_count}
                 """)  # noqa: E501
             .format(
                 http_cache_location=http_cache_location,
@@ -132,7 +114,7 @@ class CacheCommand(Command):
 
     def list_cache_items(self, options: Values, args: list[str]) -> None:
         if len(args) > 1:
-            raise CommandError("Too many arguments")
+            raise CommandError("参数过多")
 
         if args:
             pattern = args[0]
@@ -147,7 +129,7 @@ class CacheCommand(Command):
 
     def format_for_human(self, files: list[str]) -> None:
         if not files:
-            logger.info("No locally built wheels cached.")
+            logger.info("没有本地构建的 wheel 缓存。")
             return
 
         results = []
@@ -164,20 +146,20 @@ class CacheCommand(Command):
 
     def remove_cache_items(self, options: Values, args: list[str]) -> None:
         if len(args) > 1:
-            raise CommandError("Too many arguments")
+            raise CommandError("参数过多")
 
         if not args:
-            raise CommandError("Please provide a pattern")
+            raise CommandError("请提供一个匹配模式")
 
         files = self._find_wheels(options, args[0])
 
-        no_matching_msg = "No matching packages"
+        no_matching_msg = "没有匹配的包"
         if args[0] == "*":
             # Only fetch http files if no specific pattern given
             files += self._find_http_files(options)
         else:
             # Add the pattern to the log message
-            no_matching_msg += f' for pattern "{args[0]}"'
+            no_matching_msg += f"，匹配模式为 \"{args[0]}\""
 
         if not files:
             logger.warning(no_matching_msg)
@@ -186,7 +168,7 @@ class CacheCommand(Command):
         for filename in files:
             bytes_removed += os.stat(filename).st_size
             os.unlink(filename)
-            logger.verbose("Removed %s", filename)
+            logger.verbose("已移除 %s", filename)
 
         http_dirs = filesystem.subdirs_without_files(self._cache_dir(options, "http"))
         http_v2_dirs = filesystem.subdirs_without_files(
@@ -205,20 +187,20 @@ class CacheCommand(Command):
             except FileNotFoundError:
                 # If the directory is already gone, that's fine.
                 pass
-            logger.verbose("Removed %s", subdir)
+            logger.verbose("已移除 %s", subdir)
 
         # selfcheck.json is no longer used by pip.
         selfcheck_json = self._cache_dir(options, "selfcheck.json")
         if os.path.isfile(selfcheck_json):
             os.remove(selfcheck_json)
-            logger.verbose("Removed legacy selfcheck.json file")
+            logger.verbose("已移除旧版 selfcheck.json 文件")
 
-        logger.info("Files removed: %s (%s)", len(files), format_size(bytes_removed))
-        logger.info("Directories removed: %s", len(dirs))
+        logger.info("已移除的文件：%s（%s）", len(files), format_size(bytes_removed))
+        logger.info("已移除的目录：%s", len(dirs))
 
     def purge_cache(self, options: Values, args: list[str]) -> None:
         if args:
-            raise CommandError("Too many arguments")
+            raise CommandError("参数过多")
 
         return self.remove_cache_items(options, ["*"])
 

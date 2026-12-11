@@ -25,11 +25,7 @@ if TYPE_CHECKING:
     from pip._internal.network.session import PipSession
 
     class _DistWithLatestInfo(BaseDistribution):
-        """Give the distribution object a couple of extra fields.
-
-        These will be populated during ``get_outdated()``. This is dirty but
-        makes the rest of the code much cleaner.
-        """
+        "给分发包对象补充几个额外字段。\n\n        这些字段会在 ``get_outdated()`` 期间被填充。这种做法不够优雅，\n        但能让其余代码干净许多。\n        "
 
         latest_version: Version
         latest_filetype: str
@@ -41,15 +37,10 @@ logger = logging.getLogger(__name__)
 
 
 class ListCommand(IndexGroupCommand):
-    """
-    List installed packages, including editables.
-
-    Packages are listed in a case-insensitive sorted order.
-    """
+    "\n    列出已安装的包，包括可编辑安装的包。\n\n    包按不区分大小写的排序顺序列出。\n    "
 
     ignore_require_venv = True
-    usage = """
-      %prog [options]"""
+    usage = "\n      %prog [options]"
 
     def add_options(self) -> None:
         self.cmd_opts.add_option(
@@ -57,21 +48,21 @@ class ListCommand(IndexGroupCommand):
             "--outdated",
             action="store_true",
             default=False,
-            help="List outdated packages",
+            help="列出已过时的包",
         )
         self.cmd_opts.add_option(
             "-u",
             "--uptodate",
             action="store_true",
             default=False,
-            help="List uptodate packages",
+            help="列出已是最新的包",
         )
         self.cmd_opts.add_option(
             "-e",
             "--editable",
             action="store_true",
             default=False,
-            help="List editable projects.",
+            help="列出可编辑安装的项目。",
         )
         self.cmd_opts.add_option(
             "-l",
@@ -79,8 +70,7 @@ class ListCommand(IndexGroupCommand):
             action="store_true",
             default=False,
             help=(
-                "If in a virtualenv that has global access, do not list "
-                "globally-installed packages."
+                "若处于可访问全局包的虚拟环境中，则不列出全局安装的包。"
             ),
         )
         self.cmd_opts.add_option(
@@ -88,7 +78,7 @@ class ListCommand(IndexGroupCommand):
             dest="user",
             action="store_true",
             default=False,
-            help="Only output packages installed in user-site.",
+            help="只输出安装在用户 site 目录中的包。",
         )
         self.cmd_opts.add_option(cmdoptions.list_path())
 
@@ -99,8 +89,7 @@ class ListCommand(IndexGroupCommand):
             default="columns",
             choices=("columns", "freeze", "json"),
             help=(
-                "Select the output format among: columns (default), freeze, or json. "
-                "The 'freeze' format cannot be used with the --outdated option."
+                "选择输出格式：columns（默认）、freeze 或 json。'freeze' 格式不能与 --outdated 选项一起使用。"
             ),
         )
 
@@ -108,20 +97,20 @@ class ListCommand(IndexGroupCommand):
             "--not-required",
             action="store_true",
             dest="not_required",
-            help="List packages that are not dependencies of installed packages.",
+            help="列出不是其他已安装包依赖的包。",
         )
 
         self.cmd_opts.add_option(
             "--exclude-editable",
             action="store_false",
             dest="include_editable",
-            help="Exclude editable package from output.",
+            help="从输出中排除可编辑安装的包。",
         )
         self.cmd_opts.add_option(
             "--include-editable",
             action="store_true",
             dest="include_editable",
-            help="Include editable package in output.",
+            help="在输出中包含可编辑安装的包。",
             default=True,
         )
         self.cmd_opts.add_option(cmdoptions.list_exclude())
@@ -147,9 +136,7 @@ class ListCommand(IndexGroupCommand):
     def _build_package_finder(
         self, options: Values, session: PipSession
     ) -> PackageFinder:
-        """
-        Create a package finder appropriate to this list command.
-        """
+        "\n        创建适合该 list 命令的包查找器。\n        "
         # Lazy import the heavy index modules as most list invocations won't need 'em.
         from pip._internal.index.collector import LinkCollector
         from pip._internal.index.package_finder import PackageFinder
@@ -174,11 +161,11 @@ class ListCommand(IndexGroupCommand):
         cmdoptions.check_release_control_exclusive(options)
 
         if options.outdated and options.uptodate:
-            raise CommandError("Options --outdated and --uptodate cannot be combined.")
+            raise CommandError("--outdated 与 --uptodate 选项不能组合使用。")
 
         if options.outdated and options.list_format == "freeze":
             raise CommandError(
-                "List format 'freeze' cannot be used with the --outdated option."
+                "列表格式 'freeze' 不能与 --outdated 选项一起使用。"
             )
 
         cmdoptions.check_list_path_option(options)
@@ -327,15 +314,12 @@ class ListCommand(IndexGroupCommand):
 def format_for_columns(
     pkgs: _ProcessedDists, options: Values
 ) -> tuple[list[list[str]], list[str]]:
-    """
-    Convert the package data into something usable
-    by output_package_listing_columns.
-    """
-    header = ["Package", "Version"]
+    "\n    把包数据转换成 output_package_listing_columns 可用的形式。\n    "
+    header = ["包名", "版本"]
 
     running_outdated = options.outdated
     if running_outdated:
-        header.extend(["Latest", "Type"])
+        header.extend(["最新版本", "类型"])
 
     def wheel_build_tag(dist: BaseDistribution) -> str | None:
         try:
@@ -347,14 +331,14 @@ def format_for_columns(
     build_tags = [wheel_build_tag(p) for p in pkgs]
     has_build_tags = any(build_tags)
     if has_build_tags:
-        header.append("Build")
+        header.append("构建标签")
 
     has_editables = any(x.editable for x in pkgs)
     if has_editables:
-        header.append("Editable project location")
+        header.append("可编辑项目位置")
 
     if options.verbose >= 1:
-        header.append("Location")
+        header.append("位置")
     if options.verbose >= 1:
         header.append("Installer")
 

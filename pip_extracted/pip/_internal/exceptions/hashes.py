@@ -1,4 +1,4 @@
-"""Hash-checking related pip exceptions."""
+"哈希校验相关的 pip 异常。"
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
 
 class HashErrors(InstallationError):
-    """Multiple HashError instances rolled into one for reporting"""
+    "把多个 HashError 实例合并成一个用于报告"
 
     def __init__(self) -> None:
         self.errors: list[HashError] = []
@@ -73,39 +73,30 @@ class HashError(InstallationError):
         return f"{self.head}\n{self.body()}"
 
     def _requirement_name(self) -> str:
-        """Return a description of the requirement that triggered me.
-
-        This default implementation returns long description of the req, with
-        line numbers
-
-        """
+        "返回触发该异常的依赖要求的描述。\n\n        该默认实现返回依赖要求的详细描述，并带上行号\n\n        "
         return str(self.req) if self.req else "unknown package"
 
 
 class VcsHashUnsupported(HashError):
-    """A hash was provided for a version-control-system-based requirement, but
-    we don't have a method for hashing those."""
+    "为基于版本控制系统的依赖要求提供了哈希值，但我们没有对\n    这类来源计算哈希的方法。"
 
     order = 0
     head = (
-        "Can't verify hashes for these requirements because we don't "
-        "have a way to hash version control repositories:"
+        "无法校验这些依赖要求的哈希，因为我们没有对版本控制仓库计算哈希的方法："
     )
 
 
 class DirectoryUrlHashUnsupported(HashError):
-    """A hash was provided for a version-control-system-based requirement, but
-    we don't have a method for hashing those."""
+    "为基于版本控制系统的依赖要求提供了哈希值，但我们没有对\n    这类来源计算哈希的方法。"
 
     order = 1
     head = (
-        "Can't verify hashes for these file:// requirements because they "
-        "point to directories:"
+        "无法校验这些 file:// 依赖要求的哈希，因为它们指向目录："
     )
 
 
 class HashMissing(HashError):
-    """A hash was needed for a requirement but is absent."""
+    "某个依赖要求需要哈希值，但缺失了。"
 
     order = 2
     head = (
@@ -119,10 +110,7 @@ class HashMissing(HashError):
     )
 
     def __init__(self, gotten_hash: str) -> None:
-        """
-        :param gotten_hash: The hash of the (possibly malicious) archive we
-            just downloaded
-        """
+        "\n        :param gotten_hash: 我们刚刚下载的（可能被篡改的）归档文件的\n            哈希值\n        "
         self.gotten_hash = gotten_hash
 
     def body(self) -> str:
@@ -147,41 +135,24 @@ class HashMissing(HashError):
 
 
 class HashUnpinned(HashError):
-    """A requirement had a hash specified but was not pinned to a specific
-    version."""
+    "某个依赖要求指定了哈希值，但没有固定到具体版本。"
 
     order = 3
     head = (
-        "In --require-hashes mode, all requirements must have their "
-        "versions pinned with ==. These do not:"
+        "在 --require-hashes 模式下，所有依赖要求都必须用 == 固定版本。以下这些没有："
     )
 
 
 class HashMismatch(HashError):
-    """
-    Distribution file hash values don't match.
-
-    :ivar package_name: The name of the package that triggered the hash
-        mismatch. Feel free to write to this after the exception is raise to
-        improve its error message.
-
-    """
+    "\n    分发包文件的哈希值不匹配。\n\n    :ivar package_name: 触发哈希不匹配的包名。可以在这之后写入该属性\n        以改进错误消息。\n\n    "
 
     order = 4
     head = (
-        "THESE PACKAGES DO NOT MATCH THE HASHES FROM THE REQUIREMENTS "
-        "FILE. If you have updated the package versions, please update "
-        "the hashes. Otherwise, examine the package contents carefully; "
-        "someone may have tampered with them."
+        "这些包与依赖要求文件中的哈希值不匹配。如果你更新了包版本，请同步更新哈希值。否则请仔细检查包的内容：可能有人篡改了它们。"
     )
 
     def __init__(self, allowed: dict[str, list[str]], gots: dict[str, _Hash]) -> None:
-        """
-        :param allowed: A dict of algorithm names pointing to lists of allowed
-            hex digests
-        :param gots: A dict of algorithm names pointing to hashes we
-            actually got from the files under suspicion
-        """
+        "\n        :param allowed: 算法名到允许的十六进制摘要列表的字典\n        :param gots: 算法名到我们从可疑文件中实际得到的哈希值的字典\n        "
         self.allowed = allowed
         self.gots = gots
 

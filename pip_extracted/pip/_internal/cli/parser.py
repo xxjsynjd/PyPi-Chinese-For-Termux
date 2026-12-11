@@ -1,4 +1,4 @@
-"""Base option parser setup"""
+"选项解析器的基础设置"
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 
 
 class PrettyHelpFormatter(optparse.IndentedHelpFormatter):
-    """A prettier/less verbose help formatter for optparse."""
+    "为 optparse 提供一个更美观、更简洁的帮助格式化器。"
 
     styles = {
         "optparse.shortargs": "green",
@@ -48,7 +48,7 @@ class PrettyHelpFormatter(optparse.IndentedHelpFormatter):
         super().__init__(*args, **kwargs)
 
     def format_option_strings(self, option: optparse.Option) -> str:
-        """Return a comma-separated list of option strings and metavars."""
+        "返回以逗号分隔的选项字符串与元变量列表。"
         opts = []
 
         if option._short_opts:
@@ -66,7 +66,7 @@ class PrettyHelpFormatter(optparse.IndentedHelpFormatter):
         return "".join(opts)
 
     def format_option(self, option: optparse.Option) -> str:
-        """Overridden method with Rich support."""
+        "支持 Rich 的覆写方法。"
         # fmt: off
         result = []
         opts = self.option_strings[option]
@@ -101,21 +101,18 @@ class PrettyHelpFormatter(optparse.IndentedHelpFormatter):
         return "[optparse.groups]" + escape(heading) + ":[/]\n"
 
     def format_usage(self, usage: str) -> str:
-        """
-        Ensure there is only one newline between usage and the first heading
-        if there is no description.
-        """
+        "\n        在没有描述文本时，确保用法与第一个标题之间只有一个空行。\n        "
         contents = self.indent_lines(textwrap.dedent(usage), "  ")
-        msg = f"\n[optparse.groups]Usage:[/] {escape(contents)}\n"
+        msg = f"\n[optparse.groups]用法：[/] {escape(contents)}\n"
         return msg
 
     def format_description(self, description: str | None) -> str:
         # leave full control over description to us
         if description:
             if hasattr(self.parser, "main"):
-                label = "[optparse.groups]Commands:[/]"
+                label = "[optparse.groups]命令：[/]"
             else:
-                label = "[optparse.groups]Description:[/]"
+                label = "[optparse.groups]描述：[/]"
 
             # some doc strings have initial newlines, some don't
             description = description.lstrip("\n")
@@ -136,7 +133,7 @@ class PrettyHelpFormatter(optparse.IndentedHelpFormatter):
             return ""
 
     def expand_default(self, option: optparse.Option) -> str:
-        """Overridden HelpFormatter.expand_default() which colorizes flags."""
+        "覆写的 HelpFormatter.expand_default()，为选项加上颜色。"
         help = escape(super().expand_default(option))
         for regex, style in self.highlights.items():
             help = re.sub(regex, rf"[optparse.{style}] \1[/]", help)
@@ -148,13 +145,7 @@ class PrettyHelpFormatter(optparse.IndentedHelpFormatter):
 
 
 class UpdatingDefaultsHelpFormatter(PrettyHelpFormatter):
-    """Custom help formatter for use in ConfigOptionParser.
-
-    This is updates the defaults before expanding them, allowing
-    them to show up correctly in the help listing.
-
-    Also redact auth from url type options
-    """
+    "供 ConfigOptionParser 使用的自定义帮助格式化器。\n\n    它会先更新默认值再展开，使默认值能在帮助列表中正确显示。\n\n    同时对 url 类型的选项隐去认证信息\n    "
 
     def expand_default(self, option: optparse.Option) -> str:
         default_values = None
@@ -183,7 +174,7 @@ class CustomOptionParser(optparse.OptionParser):
     def insert_option_group(
         self, idx: int, *args: Any, **kwargs: Any
     ) -> optparse.OptionGroup:
-        """Insert an OptionGroup at a given position."""
+        "在指定位置插入一个选项组。"
         group = self.add_option_group(*args, **kwargs)
 
         self.option_groups.pop()
@@ -193,7 +184,7 @@ class CustomOptionParser(optparse.OptionParser):
 
     @property
     def option_list_all(self) -> list[optparse.Option]:
-        """Get a list of all options, including those in option groups."""
+        "获取所有选项的列表，包括选项组中的选项。"
         res = self.option_list[:]
         for i in self.option_groups:
             res.extend(i.option_list)
@@ -202,8 +193,7 @@ class CustomOptionParser(optparse.OptionParser):
 
 
 class ConfigOptionParser(CustomOptionParser):
-    """Custom option parser which updates its defaults by checking the
-    configuration files and environmental variables"""
+    "自定义选项解析器，通过检查配置文件与环境变量来更新默认值"
 
     def __init__(
         self,
@@ -222,11 +212,7 @@ class ConfigOptionParser(CustomOptionParser):
             return option.check_value(key, val)
         except optparse.OptionValueError as exc:
             logger.error(
-                "An error occurred during configuration: %s. "
-                "Check your pip configuration files or "
-                "environment variables for this value. "
-                "See https://pip.pypa.io/en/stable/topics/configuration/ "
-                "for more information.",
+                "配置过程中发生错误：%s。请检查该值对应的 pip 配置文件或环境变量。更多信息见 https://pip.pypa.io/en/stable/topics/configuration/",
                 exc,
             )
             sys.exit(3)
@@ -263,9 +249,7 @@ class ConfigOptionParser(CustomOptionParser):
             yield from section_items[section]
 
     def _update_defaults(self, defaults: dict[str, Any]) -> dict[str, Any]:
-        """Updates the given defaults with values from the config files and
-        the environ. Does a little special handling for certain types of
-        options (lists)."""
+        "用配置文件与环境中取到的值更新给定的默认值。\n        对某些类型的选项（列表）做了一点特殊处理。"
 
         # Accumulate complex default state.
         self.values = optparse.Values(self.defaults)
@@ -288,9 +272,7 @@ class ConfigOptionParser(CustomOptionParser):
                     val = strtobool(val)
                 except ValueError:
                     self.error(
-                        f"{val} is not a valid value for {key} option, "
-                        "please specify a boolean value like yes/no, "
-                        "true/false or 1/0 instead."
+                        f"{val} 不是以下选项的有效取值：{key} 选项，请改为指定类似 yes/no、true/false 或 1/0 的布尔值。"
                     )
             elif option.action == "count":
                 with suppress(ValueError):
@@ -299,10 +281,7 @@ class ConfigOptionParser(CustomOptionParser):
                     val = int(val)
                 if not isinstance(val, int) or val < 0:
                     self.error(
-                        f"{val} is not a valid value for {key} option, "
-                        "please instead specify either a non-negative integer "
-                        "or a boolean value like yes/no or false/true "
-                        "which is equivalent to 1/0."
+                        f"{val} 不是以下选项的有效取值：{key} 选项，请改为指定非负整数，或类似 yes/no、false/true 的布尔值（等价于 1/0）。"
                     )
             elif option.action == "append":
                 val = val.split()
@@ -327,8 +306,7 @@ class ConfigOptionParser(CustomOptionParser):
         return defaults
 
     def get_default_values(self) -> optparse.Values:
-        """Overriding to make updating the defaults after instantiation of
-        the option parser possible, _update_defaults() does the dirty work."""
+        "覆写此方法以便在选项解析器实例化之后仍能更新默认值，\n        脏活由 _update_defaults() 完成。"
         if not self.process_default_values:
             # Old, pre-Optik 1.5 behaviour.
             return optparse.Values(self.defaults)

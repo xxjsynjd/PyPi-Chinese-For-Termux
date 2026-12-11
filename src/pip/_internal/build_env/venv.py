@@ -28,7 +28,7 @@ def _get_venv_path_from_sysconfig(name: str, env_dir: str) -> str:
 
 
 class VenvBuildEnvironment(BuildEnvironment):
-    """A venv-based build environment."""
+    "基于 venv 的构建环境。"
 
     def __init__(self, installer: BuildEnvironmentInstaller) -> None:
         # We defer this import because certain distributions of Python do not include
@@ -99,7 +99,7 @@ class VenvBuildEnvironment(BuildEnvironment):
         if not os.path.exists(self.python_executable):
             # This error is only likely on Windows due to interference from AV software.
             raise VenvCreationError(
-                f"Python可执行文件复制失败，目标路径：{self.python_executable}"
+                f"Python 可执行文件复制失败，目标为 {self.python_executable}"
             )
 
     def __enter__(self) -> None:

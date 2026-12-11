@@ -41,25 +41,14 @@ logger = logging.getLogger(__name__)
 
 
 def raise_option_error(parser: OptionParser, option: Option, msg: str) -> None:
-    """
-    Raise an option parsing error using parser.error().
-
-    Args:
-      parser: an OptionParser instance.
-      option: an Option instance.
-      msg: the error text.
-    """
+    "使用 parser.error() 抛出选项解析错误。\n\n    参数：\n      parser：OptionParser 实例。\n      option：Option 实例。\n      msg：错误文本。"
     msg = f"{option} error: {msg}"
     msg = textwrap.fill(" ".join(msg.split()))
     parser.error(msg)
 
 
 def make_option_group(group: dict[str, Any], parser: ConfigOptionParser) -> OptionGroup:
-    """
-    Return an OptionGroup object
-    group  -- assumed to be dict with 'name' and 'options' keys
-    parser -- an optparse Parser
-    """
+    "返回一个 OptionGroup 对象\n    group  -- 假定为带有 'name' 与 'options' 键的字典\n    parser -- 一个 optparse 解析器"
     option_group = OptionGroup(parser, group["name"])
     for option in group["options"]:
         option_group.add_option(option())
@@ -67,11 +56,7 @@ def make_option_group(group: dict[str, Any], parser: ConfigOptionParser) -> Opti
 
 
 def check_only_deps_option_does_not_conflict(options: Values) -> None:
-    """Function for determining if --only-deps and other incompatible options are
-    specified.
-
-    :param options: The OptionParser options.
-    """
+    "判断是否指定了 --only-deps 及其他不兼容选项。\n\n    :param options: OptionParser 的选项对象。"
     if not options.only_dependencies:
         return
     conflicts = []
@@ -90,19 +75,12 @@ def check_only_deps_option_does_not_conflict(options: Values) -> None:
             conflicts[-1] = "or " + conflicts[-1]
         conflict_message = ", ".join(conflicts)
         raise CommandError(
-            f"Cannot use '--only-dependencies' in combination with {conflict_message}. "
-            "If this is unexpected, please refer to the user guide:\n"
-            "\n"
-            "    https://pip.pypa.io/en/stable/user_guide/#installing-only-dependencies"
+            f"不能把 '--only-dependencies' 与以下选项一起使用：{conflict_message}。如果这不符合预期，请参阅用户指南：\n\n    https://pip.pypa.io/en/stable/user_guide/#installing-only-dependencies"
         )
 
 
 def check_dist_restriction(options: Values, check_target: bool = False) -> None:
-    """Function for determining if custom platform options are allowed.
-
-    :param options: The OptionParser options.
-    :param check_target: Whether or not to check if --target is being used.
-    """
+    "判断是否允许使用自定义平台选项。\n\n    :param options: OptionParser 的选项对象。\n    :param check_target: 是否检查正在使用 --target。"
     dist_restriction_set = any(
         [
             options.python_version,
@@ -122,32 +100,26 @@ def check_dist_restriction(options: Values, check_target: bool = False) -> None:
     # guaranteed to be locally compatible.
     if dist_restriction_set and sdist_dependencies_allowed:
         raise CommandError(
-            "When restricting platform and interpreter constraints using "
-            "--python-version, --platform, --abi, or --implementation, "
-            "either --no-deps must be set, or --only-binary=:all: must be "
-            "set and --no-binary must not be set (or must be set to "
-            ":none:)."
+            "使用 --python-version、--platform、--abi 或 --implementation 限制平台与解释器约束时，必须设置 --no-deps，或者设置 --only-binary=:all: 且不设置 --no-binary（或将其设为 :none:）。"
         )
 
     if check_target:
         if not options.dry_run and dist_restriction_set and not options.target_dir:
             raise CommandError(
-                "Can not use any platform or abi specific options unless "
-                "installing via '--target' or using '--dry-run'"
+                "除非通过 '--target' 安装或使用 '--dry-run'，否则不能使用任何与平台或 ABI 相关的选项"
             )
 
     if dist_restriction_set:
         # Lazy import to keep CLI startup fast
         from pip._internal.utils import pylock as pylock_utils
 
-        for filename in options.requirements:
+        filenames = list(options.requirements)
+        filenames.extend(path for path, _ in options.dependency_groups)
+        for filename in filenames:
             filename_without_extras, _ = strip_extras(filename)
             if pylock_utils.is_valid_pylock_filename(filename_without_extras):
                 raise CommandError(
-                    "Platform and interpreter constraints using "
-                    "--python-version, --platform, --abi, or --implementation, "
-                    f"are not supported when selecting requirements "
-                    f"from {filename_without_extras!r}"
+                    f"当从以下来源选择依赖要求时，不支持使用 --python-version、--platform、--abi 或 --implementation 限定平台与解释器约束：{filename_without_extras!r}"
                 )
 
 
@@ -176,7 +148,7 @@ help_: Callable[..., Option] = partial(
     "--help",
     dest="help",
     action="help",
-    help="Show help.",
+    help="显示帮助。",
 )
 
 debug_mode: Callable[..., Option] = partial(
@@ -186,8 +158,7 @@ debug_mode: Callable[..., Option] = partial(
     action="store_true",
     default=False,
     help=(
-        "Let unhandled exceptions propagate outside the main subroutine, "
-        "instead of logging them to stderr."
+        "让未处理的异常在主例程之外向上传播，而不是把它们记录到标准错误。"
     ),
 )
 
@@ -198,8 +169,7 @@ isolated_mode: Callable[..., Option] = partial(
     action="store_true",
     default=False,
     help=(
-        "Run pip in an isolated mode, ignoring environment variables and user "
-        "configuration."
+        "以隔离模式运行 pip，忽略环境变量与用户配置。"
     ),
 )
 
@@ -211,7 +181,7 @@ require_virtualenv: Callable[..., Option] = partial(
     action="store_true",
     default=False,
     help=(
-        "Allow pip to only run in a virtual environment; exit with an error otherwise."
+        "仅允许 pip 在虚拟环境中运行；否则报错退出。"
     ),
 )
 
@@ -220,14 +190,14 @@ override_externally_managed: Callable[..., Option] = partial(
     "--break-system-packages",
     dest="override_externally_managed",
     action="store_true",
-    help="Allow pip to modify an EXTERNALLY-MANAGED Python installation",
+    help="允许 pip 修改被标记为 EXTERNALLY-MANAGED 的 Python 安装",
 )
 
 python: Callable[..., Option] = partial(
     Option,
     "--python",
     dest="python",
-    help="Run pip with the specified Python interpreter.",
+    help="使用指定的 Python 解释器运行 pip。",
 )
 
 verbose: Callable[..., Option] = partial(
@@ -237,7 +207,7 @@ verbose: Callable[..., Option] = partial(
     dest="verbose",
     action="count",
     default=0,
-    help="Give more output. Option is additive, and can be used up to 3 times.",
+    help="输出更多信息。该选项可叠加，最多使用 3 次。",
 )
 
 no_color: Callable[..., Option] = partial(
@@ -246,7 +216,7 @@ no_color: Callable[..., Option] = partial(
     dest="no_color",
     action="store_true",
     default=False,
-    help="Suppress colored output.",
+    help="禁止彩色输出。",
 )
 
 version: Callable[..., Option] = partial(
@@ -255,7 +225,7 @@ version: Callable[..., Option] = partial(
     "--version",
     dest="version",
     action="store_true",
-    help="Show version and exit.",
+    help="显示版本并退出。",
 )
 
 quiet: Callable[..., Option] = partial(
@@ -266,9 +236,7 @@ quiet: Callable[..., Option] = partial(
     action="count",
     default=0,
     help=(
-        "Give less output. Option is additive, and can be used up to 3"
-        " times (corresponding to WARNING, ERROR, and CRITICAL logging"
-        " levels)."
+        "输出更少信息。该选项可叠加，最多使用 3 次（分别对应 WARNING、ERROR、CRITICAL 日志级别）。"
     ),
 )
 
@@ -280,9 +248,7 @@ progress_bar: Callable[..., Option] = partial(
     choices=["auto", "on", "off", "raw"],
     default="auto",
     help=(
-        "Specify whether the progress bar should be used. In 'auto'"
-        " mode, --quiet will suppress all progress bars."
-        " [auto, on, off, raw] (default: auto)"
+        "指定是否使用进度条。在 'auto' 模式下，--quiet 会屏蔽所有进度条。[auto, on, off, raw]（默认：auto）"
     ),
 )
 
@@ -294,7 +260,7 @@ log: Callable[..., Option] = partial(
     dest="log",
     metavar="path",
     type="path",
-    help="Path to a verbose appending log.",
+    help="详细追加日志的路径。",
 )
 
 no_input: Callable[..., Option] = partial(
@@ -304,7 +270,7 @@ no_input: Callable[..., Option] = partial(
     dest="no_input",
     action="store_true",
     default=False,
-    help="Disable prompting for input.",
+    help="禁用输入提示。",
 )
 
 keyring_provider: Callable[..., Option] = partial(
@@ -314,9 +280,7 @@ keyring_provider: Callable[..., Option] = partial(
     choices=["auto", "disabled", "import", "subprocess"],
     default="auto",
     help=(
-        "Enable the credential lookup via the keyring library if user input is allowed."
-        " Specify which mechanism to use [auto, disabled, import, subprocess]."
-        " (default: %default)"
+        "在允许用户输入时，通过 keyring 库进行凭据查找。可指定使用哪种机制 [auto, disabled, import, subprocess]。（默认：%default）"
     ),
 )
 
@@ -326,7 +290,7 @@ proxy: Callable[..., Option] = partial(
     dest="proxy",
     type="str",
     default=None,
-    help="Specify a proxy in the form scheme://[user:passwd@]proxy.server:port.",
+    help="以 scheme://[user:passwd@]proxy.server:port 的形式指定代理。",
 )
 
 no_proxy_env: Callable[..., Option] = partial(
@@ -335,7 +299,7 @@ no_proxy_env: Callable[..., Option] = partial(
     dest="no_proxy_env",
     action="store_true",
     default=False,
-    help="Do not read proxy configuration from environment variables.",
+    help="不从环境变量读取代理配置。",
 )
 
 retries: Callable[..., Option] = partial(
@@ -344,7 +308,7 @@ retries: Callable[..., Option] = partial(
     dest="retries",
     type="int",
     default=5,
-    help="Maximum attempts to establish a new HTTP connection. (default: %default)",
+    help="建立新 HTTP 连接的最大尝试次数。（默认：%default）",
 )
 
 resume_retries: Callable[..., Option] = partial(
@@ -353,8 +317,7 @@ resume_retries: Callable[..., Option] = partial(
     dest="resume_retries",
     type="int",
     default=5,
-    help="Maximum attempts to resume or restart an incomplete download. "
-    "(default: %default)",
+    help="恢复或重启未完成下载的最大尝试次数。（默认：%default）",
 )
 
 timeout: Callable[..., Option] = partial(
@@ -365,7 +328,7 @@ timeout: Callable[..., Option] = partial(
     dest="timeout",
     type="float",
     default=15,
-    help="Set the socket timeout (default %default seconds).",
+    help="设置套接字超时时间（默认 %default 秒）。",
 )
 
 
@@ -379,8 +342,7 @@ def exists_action() -> Option:
         default=[],
         action="append",
         metavar="action",
-        help="Default action when a path already exists: "
-        "(s)witch, (i)gnore, (w)ipe, (b)ackup, (a)bort.",
+        help="路径已存在时的默认处理方式：(s)witch 切换、(i)gnore 忽略、(w)ipe 清空、(b)ackup 备份、(a)bort 中止。",
     )
 
 
@@ -391,10 +353,7 @@ cert: Callable[..., Option] = partial(
     type="path",
     metavar="path",
     help=(
-        "Path to PEM-encoded CA certificate bundle. "
-        "If provided, overrides the default. "
-        "See 'SSL Certificate Verification' in pip documentation "
-        "for more information."
+        "PEM 编码的 CA 证书包路径。若提供则覆盖默认值。更多信息请参阅 pip 文档中的“SSL 证书验证”一节。"
     ),
 )
 
@@ -405,8 +364,7 @@ client_cert: Callable[..., Option] = partial(
     type="path",
     default=None,
     metavar="path",
-    help="Path to SSL client certificate, a single file containing the "
-    "private key and the certificate in PEM format.",
+    help="SSL 客户端证书路径，即一个同时包含私钥与 PEM 格式证书的文件。",
 )
 
 index_url: Callable[..., Option] = partial(
@@ -417,10 +375,7 @@ index_url: Callable[..., Option] = partial(
     dest="index_url",
     metavar="URL",
     default=PyPI.simple_url,
-    help="Base URL of the Python Package Index (default %default). "
-    "This should point to a repository compliant with PEP 503 "
-    "(the simple repository API) or a local directory laid out "
-    "in the same format.",
+    help="Python 包索引的基础 URL（默认 %default）。它应指向符合 PEP 503（simple 仓库 API）的仓库，或指向按相同格式布局的本地目录。",
 )
 
 
@@ -431,9 +386,7 @@ def extra_index_url() -> Option:
         metavar="URL",
         action="append",
         default=[],
-        help="Extra URLs of package indexes to use in addition to "
-        "--index-url. Should follow the same rules as "
-        "--index-url.",
+        help="除 --index-url 之外额外使用的包索引 URL，规则与 --index-url 相同。",
     )
 
 
@@ -443,7 +396,7 @@ no_index: Callable[..., Option] = partial(
     dest="no_index",
     action="store_true",
     default=False,
-    help="Ignore package index (only looking at --find-links URLs instead).",
+    help="忽略包索引（只查看 --find-links 提供的 URL）。",
 )
 
 
@@ -455,11 +408,7 @@ def find_links() -> Option:
         action="append",
         default=[],
         metavar="url",
-        help="If a URL or path to an html file, then parse for links to "
-        "archives such as sdist (.tar.gz) or wheel (.whl) files. "
-        "If a local path or file:// URL that's a directory, "
-        "then look for archives in the directory listing. "
-        "Links to VCS project URLs are not supported.",
+        help="若为 URL 或指向 html 文件的路径，则解析其中的归档文件链接（如 sdist（.tar.gz）或 wheel（.whl））。若为本地路径或指向目录的 file:// URL，则在目录列表中查找归档文件。不支持指向 VCS 项目地址的链接。",
     )
 
 
@@ -500,10 +449,7 @@ def _handle_uploaded_prior_to(
         parser.values.uploaded_prior_to = uploaded_prior_to
     except ValueError as exc:
         msg = (
-            f"invalid value: {value!r}: {exc}. "
-            f"Expected an ISO 8601 datetime string "
-            f"(e.g., '2023-01-01' or '2023-01-01T00:00:00Z') "
-            f"or a duration in days (e.g., 'P3D')"
+            f"无效的值：{value!r}: {exc}。期望 ISO 8601 日期时间字符串（例如 '2023-01-01' 或 '2023-01-01T00:00:00Z'），或以天为单位的时长（例如 'P3D'）"
         )
         raise_option_error(parser, option=option, msg=msg)
 
@@ -535,8 +481,7 @@ def trusted_host() -> Option:
         action="append",
         metavar="HOSTNAME",
         default=[],
-        help="Mark this host or host:port pair as trusted, even though it "
-        "does not have valid or any HTTPS.",
+        help="将此主机或 host:port 组合标记为可信，即使它没有有效或任何 HTTPS。",
     )
 
 
@@ -548,8 +493,7 @@ def constraints() -> Option:
         action="append",
         default=[],
         metavar="file",
-        help="Constrain versions using the given constraints file. "
-        "This option can be used multiple times.",
+        help="使用给定的约束文件限制版本。该选项可多次使用。",
     )
 
 
@@ -562,8 +506,7 @@ def build_constraints() -> Option:
         default=[],
         metavar="file",
         help=(
-            "Constrain build dependencies using the given constraints file. "
-            "This option can be used multiple times."
+            "使用给定的约束文件限制构建依赖的版本。该选项可多次使用。"
         ),
     )
 
@@ -577,13 +520,7 @@ def requirements() -> Option:
         default=[],
         metavar="file",
         help=(
-            "Install from the given requirements file. "
-            "The file or URL can be in pip's requirements.txt format, "
-            "or pylock.toml format. "
-            "Extras may be selected from a pylock.toml file by "
-            "appending [extras] to the file name. "
-            "pylock.toml support is experimental. "
-            "This option can be used multiple times."
+            "从给定的依赖要求文件安装。文件或 URL 可以是 pip 的 requirements.txt 格式，也可以是 pylock.toml 格式。在文件名后追加 [extras] 可从 pylock.toml 文件中选取附加项。pylock.toml 支持仍属实验性。该选项可多次使用。"
         ),
     )
 
@@ -595,8 +532,7 @@ def requirements_from_scripts() -> Option:
         default=[],
         dest="requirements_from_scripts",
         metavar="file",
-        help="Install dependencies of the given script file "
-        "as defined by PEP 723 inline metadata. ",
+        help="按 PEP 723 内联元数据安装给定脚本文件的依赖。",
     )
 
 
@@ -609,8 +545,7 @@ def editable() -> Option:
         default=[],
         metavar="path/url",
         help=(
-            "Install a project in editable mode (i.e. setuptools "
-            '"develop mode") from a local project path or a VCS url.'
+            "以可编辑模式（即 setuptools 的“开发模式”）从本地项目路径或 VCS 地址安装项目。"
         ),
     )
 
@@ -632,14 +567,12 @@ src: Callable[..., Option] = partial(
     default=get_src_prefix(),
     action="callback",
     callback=_handle_src,
-    help="Directory to check out editable projects into. "
-    'The default in a virtualenv is "<venv path>/src". '
-    'The default for global installs is "<current dir>/src".',
+    help="用于检出可编辑项目的目录。虚拟环境中的默认值为“<venv 路径>/src”，全局安装的默认值为“<当前目录>/src”。",
 )
 
 
 def _get_format_control(values: Values, option: Option) -> Any:
-    """Get a format_control object."""
+    "获取 format_control 对象。"
     return getattr(values, option.dest)
 
 
@@ -703,7 +636,7 @@ def only_binary() -> Option:
 
 
 def _get_release_control(values: Values, option: Option) -> Any:
-    """Get a release_control object."""
+    "获取 release_control 对象。"
     return getattr(values, option.dest)
 
 
@@ -767,16 +700,13 @@ def only_final() -> Option:
 
 
 def check_release_control_exclusive(options: Values) -> None:
-    """
-    Raise an error if --pre is used with --all-releases or --only-final,
-    and transform --pre into --all-releases :all: if used alone.
-    """
+    "若 --pre 与 --all-releases 或 --only-final 同时使用则报错；若单独使用 --pre，则转换为 --all-releases :all:。"
     if not hasattr(options, "pre") or not options.pre:
         return
 
     release_control = options.release_control
     if release_control.all_releases or release_control.only_final:
-        raise CommandError("--pre cannot be used with --all-releases or --only-final.")
+        raise CommandError("--pre 不能与 --all-releases 或 --only-final 一起使用。")
 
     # Transform --pre into --all-releases :all:
     release_control.all_releases.add(":all:")
@@ -790,28 +720,21 @@ platforms: Callable[..., Option] = partial(
     action="append",
     default=None,
     help=(
-        "Only use wheels compatible with <platform>. Defaults to the "
-        "platform of the running system. Use this option multiple times to "
-        "specify multiple platforms supported by the target interpreter."
+        "只使用与 <platform> 兼容的 wheel。默认为当前运行系统的平台。多次使用该选项可指定目标解释器支持的多个平台。"
     ),
 )
 
 
 # This was made a separate function for unit-testing purposes.
 def _convert_python_version(value: str) -> tuple[tuple[int, ...], str | None]:
-    """
-    Convert a version string like "3", "37", or "3.7.3" into a tuple of ints.
-
-    :return: A 2-tuple (version_info, error_msg), where `error_msg` is
-        non-None if and only if there was a parsing error.
-    """
+    "把 “3”、“37”、“3.7.3” 之类的版本字符串转换为整数元组。\n\n    :return: 二元组 (version_info, error_msg)；仅当解析出错时 error_msg 不为 None。"
     if not value:
         # The empty string is the same as not providing a value.
         return (None, None)
 
     parts = value.split(".")
     if len(parts) > 3:
-        return ((), "at most three version parts are allowed")
+        return ((), "最多允许三个版本部分")
 
     if len(parts) == 1:
         # Then we are in the case of "3" or "37".
@@ -822,7 +745,7 @@ def _convert_python_version(value: str) -> tuple[tuple[int, ...], str | None]:
     try:
         version_info = tuple(int(part) for part in parts)
     except ValueError:
-        return ((), "each version part must be an integer")
+        return ((), "每个版本部分必须是整数")
 
     return (version_info, None)
 
@@ -830,12 +753,10 @@ def _convert_python_version(value: str) -> tuple[tuple[int, ...], str | None]:
 def _handle_python_version(
     option: Option, opt_str: str, value: str, parser: OptionParser
 ) -> None:
-    """
-    Handle a provided --python-version value.
-    """
+    "处理用户提供的 --python-version 值。"
     version_info, error_msg = _convert_python_version(value)
     if error_msg is not None:
-        msg = f"invalid --python-version value: {value!r}: {error_msg}"
+        msg = f"无效的 --python-version 值：{value!r}: {error_msg}"
         raise_option_error(parser, option=option, msg=msg)
 
     parser.values.python_version = version_info
@@ -867,11 +788,7 @@ implementation: Callable[..., Option] = partial(
     metavar="implementation",
     default=None,
     help=(
-        "Only use wheels compatible with Python "
-        "implementation <implementation>, e.g. 'pp', 'jy', 'cp', "
-        " or 'ip'. If not specified, then the current "
-        "interpreter implementation is used.  Use 'py' to force "
-        "implementation-agnostic wheels."
+        "只使用与 Python 实现 <implementation> 兼容的 wheel，例如 'pp'、'jy'、'cp' 或 'ip'。若未指定，则使用当前解释器的实现。使用 'py' 可强制使用与实现无关的 wheel。"
     ),
 )
 
@@ -919,8 +836,7 @@ def prefer_binary() -> Option:
         action="store_true",
         default=False,
         help=(
-            "Prefer binary packages over source packages, even if the "
-            "source packages are newer."
+            "优先使用二进制包而非源码包，即使源码包版本更新。"
         ),
     )
 
@@ -932,18 +848,14 @@ cache_dir: Callable[..., Option] = partial(
     default=USER_CACHE_DIR,
     metavar="dir",
     type="path",
-    help="Store the cache data in <dir>.",
+    help="将缓存数据存放在 <dir> 中。",
 )
 
 
 def _handle_no_cache_dir(
     option: Option, opt: str, value: str, parser: OptionParser
 ) -> None:
-    """
-    Process a value provided for the --no-cache-dir option.
-
-    This is an optparse.Option callback for the --no-cache-dir option.
-    """
+    "处理为 --no-cache-dir 提供的值。\n\n    这是 --no-cache-dir 选项的 optparse.Option 回调。"
     # The value argument will be None if --no-cache-dir is passed via the
     # command-line, since the option doesn't accept arguments.  However,
     # the value can be non-None if the option is triggered e.g. by an
@@ -971,7 +883,7 @@ no_cache: Callable[..., Option] = partial(
     dest="cache_dir",
     action="callback",
     callback=_handle_no_cache_dir,
-    help="Disable the cache.",
+    help="禁用缓存。",
 )
 
 no_deps: Callable[..., Option] = partial(
@@ -981,7 +893,7 @@ no_deps: Callable[..., Option] = partial(
     dest="ignore_dependencies",
     action="store_true",
     default=False,
-    help="Don't install package dependencies.",
+    help="不安装包的依赖。",
 )
 
 
@@ -989,7 +901,7 @@ def _handle_refresh_package(
     option: Option, opt_str: str, value: str, parser: OptionParser
 ) -> None:
     if value.startswith("-"):
-        raise CommandError("--refresh-package option requires 1 argument.")
+        raise CommandError("--refresh-package 选项需要 1 个参数。")
 
     existing: set[str] = getattr(parser.values, option.dest)
 
@@ -1016,9 +928,7 @@ def refresh_package() -> Option:
         callback=_handle_refresh_package,
         type="str",
         default=set(),
-        help="Refresh package index information for the given packages instead "
-        "of using cached responses. Accepts ':all:' to apply "
-        "to all packages, or a comma-separated list of package names.",
+        help="为指定的包刷新包索引信息，而不使用缓存的响应。接受 ':all:' 表示对所有包生效，也可传入以逗号分隔的包名列表。",
     )
 
 
@@ -1042,24 +952,20 @@ only_deps: Callable[..., Option] = partial(
 def _handle_dependency_group(
     option: Option, opt: str, value: str, parser: OptionParser
 ) -> None:
-    """
-    Process a value provided for the --group option.
-
-    Splits on the rightmost ":", and validates that the path (if present) ends
-    in `pyproject.toml`. Defaults the path to `pyproject.toml` when one is not given.
-
-    `:` cannot appear in dependency group names, so this is a safe and simple parse.
-
-    This is an optparse.Option callback for the dependency_groups option.
-    """
+    "处理为 --group 提供的值。\n\n    按最右侧的 “:” 分割，并校验显式给出的源文件名。\n\n    依赖组名中不允许出现 “:”，因此这种解析方式安全而简单。\n\n    这是 dependency_groups 选项的 optparse.Option 回调。"
     path, sep, groupname = value.rpartition(":")
     if not sep:
         path = "pyproject.toml"
     else:
-        # check for 'pyproject.toml' filenames using pathlib
+        # Local pyproject.toml paths may contain URL-like prefixes.
         if pathlib.PurePath(path).name != "pyproject.toml":
-            msg = "group paths use 'pyproject.toml' filenames"
-            raise_option_error(parser, option=option, msg=msg)
+            # Keep lock parsing imports confined to commands that request it.
+            from pip._internal.utils.pylock import is_valid_pylock_filename
+
+            filename, _ = strip_extras(path)
+            if not is_valid_pylock_filename(filename, allow_urls=False):
+                msg = "组路径使用本地的 'pyproject.toml' 或 'pylock.toml' 文件"
+                raise_option_error(parser, option=option, msg=msg)
 
     parser.values.dependency_groups.append((path, groupname))
 
@@ -1073,9 +979,7 @@ dependency_groups: Callable[..., Option] = partial(
     action="callback",
     callback=_handle_dependency_group,
     metavar="[path:]group",
-    help='Install a named dependency-group from a "pyproject.toml" file. '
-    'If a path is given, the name of the file must be "pyproject.toml". '
-    'Defaults to using "pyproject.toml" in the current directory.',
+    help="从 \"pyproject.toml\" 或 \"pylock.toml\" 文件安装指定的依赖组。也支持命名为 \"pylock.<name>.toml\" 的文件。默认使用当前目录下的 \"pyproject.toml\"。",
 )
 
 ignore_requires_python: Callable[..., Option] = partial(
@@ -1083,7 +987,7 @@ ignore_requires_python: Callable[..., Option] = partial(
     "--ignore-requires-python",
     dest="ignore_requires_python",
     action="store_true",
-    help="Ignore the Requires-Python information.",
+    help="忽略 Requires-Python 信息。",
 )
 
 
@@ -1093,9 +997,7 @@ no_build_isolation: Callable[..., Option] = partial(
     dest="build_isolation",
     action="store_false",
     default=True,
-    help="Disable isolation when building a modern source distribution. "
-    "Build dependencies specified by PEP 518 must be already installed "
-    "if this option is used.",
+    help="构建现代源码分发包时禁用隔离。使用该选项时，PEP 518 指定的构建依赖必须已安装。",
 )
 
 check_build_deps: Callable[..., Option] = partial(
@@ -1104,7 +1006,7 @@ check_build_deps: Callable[..., Option] = partial(
     dest="check_build_deps",
     action="store_true",
     default=False,
-    help="Check the build dependencies.",
+    help="检查构建依赖。",
 )
 
 
@@ -1123,7 +1025,7 @@ def _handle_config_settings(
 ) -> None:
     key, sep, val = value.partition("=")
     if sep != "=":
-        parser.error(f"Arguments to {opt_str} must be of the form KEY=VAL")
+        parser.error(f"以下项的参数：{opt_str} 必须符合 KEY=VAL 形式")
     dest = getattr(parser.values, option.dest)
     if dest is None:
         dest = {}
@@ -1146,9 +1048,7 @@ config_settings: Callable[..., Option] = partial(
     action="callback",
     callback=_handle_config_settings,
     metavar="settings",
-    help="Configuration settings to be passed to the build backend. "
-    "Settings take the form KEY=VALUE. Use multiple --config-settings options "
-    "to pass multiple keys to the backend.",
+    help="传递给构建后端的配置项，形式为 KEY=VALUE。可多次使用 --config-settings 向构建后端传递多个键。",
 )
 
 no_clean: Callable[..., Option] = partial(
@@ -1156,7 +1056,7 @@ no_clean: Callable[..., Option] = partial(
     "--no-clean",
     action="store_true",
     default=False,
-    help="Don't clean up build directories.",
+    help="不清理构建目录。",
 )
 
 pre: Callable[..., Option] = partial(
@@ -1164,8 +1064,7 @@ pre: Callable[..., Option] = partial(
     "--pre",
     action="store_true",
     default=False,
-    help="Include pre-release and development versions. By default, "
-    "pip only finds stable versions.",
+    help="包含预发布版与开发版。默认情况下 pip 只查找稳定版本。",
 )
 
 json: Callable[..., Option] = partial(
@@ -1173,7 +1072,7 @@ json: Callable[..., Option] = partial(
     "--json",
     action="store_true",
     default=False,
-    help="Output data in a machine-readable JSON format.",
+    help="以机器可读的 JSON 格式输出数据。",
 )
 
 disable_pip_version_check: Callable[..., Option] = partial(
@@ -1182,8 +1081,7 @@ disable_pip_version_check: Callable[..., Option] = partial(
     dest="disable_pip_version_check",
     action="store_true",
     default=False,
-    help="Don't periodically check PyPI to determine whether a new version "
-    "of pip is available for download. Implied with --no-index.",
+    help="不定期检查 PyPI 上是否有新的 pip 版本可下载。使用 --no-index 时隐含此项。",
 )
 
 root_user_action: Callable[..., Option] = partial(
@@ -1192,28 +1090,25 @@ root_user_action: Callable[..., Option] = partial(
     dest="root_user_action",
     default="warn",
     choices=["warn", "ignore"],
-    help="Action if pip is run as a root user [warn, ignore] (default: warn)",
+    help="以 root 用户运行 pip 时的处理方式 [warn, ignore]（默认：warn）",
 )
 
 
 def _handle_merge_hash(
     option: Option, opt_str: str, value: str, parser: OptionParser
 ) -> None:
-    """Given a value spelled "algo:digest", append the digest to a list
-    pointed to in a dict by the algo name."""
+    "给定形如 “algo:digest” 的值时，把摘要追加到由算法名在字典中指向的列表里。"
     if not parser.values.hashes:
         parser.values.hashes = {}
     try:
         algo, digest = value.split(":", 1)
     except ValueError:
         parser.error(
-            f"Arguments to {opt_str} must be a hash name "
-            "followed by a value, like --hash=sha256:"
-            "abcde..."
+            f"以下项的参数：{opt_str} 必须是哈希名加一个值，例如 --hash=sha256:abcde..."
         )
     if algo not in STRONG_HASHES:
         parser.error(
-            "Allowed hash algorithms for {} are {}.".format(
+            "{} 允许使用的哈希算法为 {}。".format(
                 opt_str, ", ".join(STRONG_HASHES)
             )
         )
@@ -1229,8 +1124,7 @@ hash: Callable[..., Option] = partial(
     action="callback",
     callback=_handle_merge_hash,
     type="string",
-    help="Verify that the package's archive matches this "
-    "hash before installing. Example: --hash=sha256:abcdef...",
+    help="安装前校验包的归档文件是否与该哈希值匹配。示例：--hash=sha256:abcdef...",
 )
 
 
@@ -1240,9 +1134,7 @@ require_hashes: Callable[..., Option] = partial(
     dest="require_hashes",
     action="store_true",
     default=False,
-    help="Require a hash to check each requirement against, for "
-    "repeatable installs. This option is implied when any package in a "
-    "requirements file has a --hash option.",
+    help="要求每个依赖都提供哈希值进行校验，以保证安装可重复。当依赖要求文件中任一包带有 --hash 选项时，此选项会自动隐含启用。",
 )
 
 
@@ -1252,8 +1144,7 @@ no_require_hashes: Callable[..., Option] = partial(
     dest="no_require_hashes",
     action="store_true",
     default=False,
-    help="Do not automatically enable --require-hashes "
-    "when encountering a requirement with hashes.",
+    help="遇到带哈希值的依赖时不要自动启用 --require-hashes。",
 )
 
 
@@ -1263,14 +1154,13 @@ list_path: Callable[..., Option] = partial(
     dest="path",
     type="path",
     action="append",
-    help="Restrict to the specified installation path for listing "
-    "packages (can be used multiple times).",
+    help="把列出包的范围限制在指定的安装路径内（可多次使用）。",
 )
 
 
 def check_list_path_option(options: Values) -> None:
     if options.path and (options.user or options.local):
-        raise CommandError("Cannot combine '--path' with '--user' or '--local'")
+        raise CommandError("不能把 '--path' 与 '--user' 或 '--local' 组合使用")
 
 
 list_exclude: Callable[..., Option] = partial(
@@ -1280,7 +1170,7 @@ list_exclude: Callable[..., Option] = partial(
     action="append",
     metavar="package",
     type="package_name",
-    help="Exclude specified package from the output",
+    help="从输出中排除指定的包",
 )
 
 
@@ -1314,7 +1204,7 @@ use_new_feature: Callable[..., Option] = partial(
         "venv-isolation",
     ]
     + ALWAYS_ENABLED_FEATURES,
-    help="Enable new functionality, that may be backward incompatible.",
+    help="启用新功能，这些功能可能不向后兼容。",
 )
 
 use_deprecated_feature: Callable[..., Option] = partial(
@@ -1328,7 +1218,7 @@ use_deprecated_feature: Callable[..., Option] = partial(
         "legacy-resolver",
         "legacy-certs",
     ],
-    help=("Enable deprecated functionality, that will be removed in the future."),
+    help=("启用已弃用的功能，这些功能将来会被移除。"),
 )
 
 ##########
@@ -1336,7 +1226,7 @@ use_deprecated_feature: Callable[..., Option] = partial(
 ##########
 
 general_group: dict[str, Any] = {
-    "name": "General Options",
+    "name": "通用选项",
     "options": [
         help_,
         debug_mode,
@@ -1368,7 +1258,7 @@ general_group: dict[str, Any] = {
 }
 
 index_group: dict[str, Any] = {
-    "name": "Package Index Options",
+    "name": "包索引选项",
     "options": [
         index_url,
         extra_index_url,
@@ -1380,7 +1270,7 @@ index_group: dict[str, Any] = {
 }
 
 package_selection_group: dict[str, Any] = {
-    "name": "Package Selection Options",
+    "name": "包选择选项",
     "options": [
         pre,
         all_releases,

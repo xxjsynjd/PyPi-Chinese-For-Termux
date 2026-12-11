@@ -42,11 +42,11 @@ BaseCandidate = Union[
 ]
 
 # Avoid conflicting with the PyPI package "Python".
-REQUIRES_PYTHON_IDENTIFIER = cast(NormalizedName, "<Python from Requires-Python>")
+REQUIRES_PYTHON_IDENTIFIER = cast(NormalizedName, "<来自 Requires-Python 的 Python 版本>")
 
 
 def as_base_candidate(candidate: Candidate) -> BaseCandidate | None:
-    """The runtime version of BaseCandidate."""
+    "BaseCandidate 的运行时版本。"
     base_candidate_classes = (
         AlreadyInstalledCandidate,
         EditableCandidate,
@@ -64,7 +64,7 @@ def make_install_req_from_link(
     *,
     source_link: Link,
 ) -> InstallRequirement:
-    assert not template.editable, "template is editable"
+    assert not template.editable, "模板可编辑"
     if version is not None and template.req and template.hash_options:
         # When hashes are provided via constraints for an unpinned requirement,
         # the resulting install requirement must appear pinned so that the
@@ -93,7 +93,7 @@ def make_install_req_from_link(
 def make_install_req_from_editable(
     link: Link, template: InstallRequirement
 ) -> InstallRequirement:
-    assert template.editable, "template not editable"
+    assert template.editable, "模板不可编辑"
     if template.name:
         req_string = f"{template.name} @ {link.url}"
     else:
@@ -188,7 +188,7 @@ class _InstallRequirementBackedCandidate(Candidate):
 
     @property
     def project_name(self) -> NormalizedName:
-        """The normalised name of the project the candidate refers to"""
+        "该候选所指项目的规范化名称"
         if self._name is None:
             self._name = self.dist.canonical_name
         return self._name
@@ -211,10 +211,10 @@ class _InstallRequirementBackedCandidate(Candidate):
         )
 
     def _prepare_distribution(self) -> BaseDistribution:
-        raise NotImplementedError("Override in subclass")
+        raise NotImplementedError("请在子类中覆盖")
 
     def _check_metadata_consistency(self, dist: BaseDistribution) -> None:
-        """Check for consistency of project name and version of dist."""
+        "检查分发的项目名与版本是否一致。"
         if self._name is not None and self._name != dist.canonical_name:
             raise MetadataInconsistent(
                 self._ireq,
@@ -290,7 +290,7 @@ class LinkCandidate(_InstallRequirementBackedCandidate):
         source_link = link
         cache_entry = factory.get_wheel_cache_entry(source_link, name)
         if cache_entry is not None:
-            logger.debug("使用缓存: wheel link: %s", cache_entry.link)
+            logger.debug("使用缓存的 wheel 链接：%s", cache_entry.link)
             link = cache_entry.link
         ireq = make_install_req_from_link(
             link,
@@ -496,7 +496,7 @@ class ExtrasCandidate(Candidate):
 
     @property
     def name(self) -> str:
-        """The normalised name of the project the candidate refers to"""
+        "该候选所指项目的规范化名称"
         return format_name(self.base.project_name, self.extras)
 
     @property
@@ -535,7 +535,7 @@ class ExtrasCandidate(Candidate):
         invalid_extras = self.extras.difference(self.base.dist.iter_provided_extras())
         for extra in sorted(invalid_extras):
             logger.warning(
-                "%s %s does not provide the extra '%s'",
+                "%s %s 未提供附加项 '%s'",
                 self.base.name,
                 self.version,
                 extra,

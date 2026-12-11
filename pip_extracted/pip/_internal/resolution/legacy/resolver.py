@@ -85,7 +85,7 @@ def _check_dist_requires_python(
         )
     except specifiers.InvalidSpecifier as exc:
         logger.warning(
-            "Package %r has an invalid Requires-Python: %s", dist.raw_name, exc
+            "包 %r 的 Requires-Python 无效：%s", dist.raw_name, exc
         )
         return
 
@@ -95,7 +95,7 @@ def _check_dist_requires_python(
     version = ".".join(map(str, version_info))
     if ignore_requires_python:
         logger.debug(
-            "Ignoring failed Requires-Python check for package %r: %s not in %r",
+            "忽略包 %r 未通过的 Requires-Python 检查：%s 不在 %r 中",
             dist.raw_name,
             version,
             requires_python,
@@ -103,15 +103,12 @@ def _check_dist_requires_python(
         return
 
     raise UnsupportedPythonVersion(
-        f"Package {dist.raw_name!r} requires a different Python: "
-        f"{version} not in {requires_python!r}"
+        f"Package {dist.raw_name!r} 需要另一个 Python 版本：{version} not in {requires_python!r}"
     )
 
 
 class Resolver(BaseResolver):
-    """Resolves which packages need to be installed/uninstalled to perform \
-    the requested operation without breaking the requirements of any package.
-    """
+    "解析出需要安装/卸载哪些包，以便在不破坏任何包依赖要求的前提下    "
 
     _allowed_strategies = {"eager", "only-if-needed", "to-satisfy-only"}
 
@@ -215,7 +212,7 @@ class Resolver(BaseResolver):
         # If the markers do not match, ignore this requirement.
         if not install_req.match_markers(extras_requested):
             logger.info(
-                "Ignoring %s: markers '%s' don't match your environment",
+                "忽略 %s：标记 '%s' 与你的环境不匹配",
                 install_req.name,
                 install_req.markers,
             )
@@ -230,13 +227,13 @@ class Resolver(BaseResolver):
             tags = compatibility_tags.get_supported()
             if requirement_set.check_supported_wheels and not wheel.supported(tags):
                 raise InstallationError(
-                    f"{wheel.filename} is not a supported wheel on this platform."
+                    f"{wheel.filename} 不是该平台支持的 wheel。"
                 )
 
         # This next bit is really a sanity check.
         assert (
             not install_req.user_supplied or parent_req_name is None
-        ), "a user supplied req shouldn't have a parent"
+        ), "用户提供的依赖要求不应有父级"
 
         # Unnamed requirements are scanned again and the requirement won't be
         # added as a dependency until after scanning.
@@ -262,8 +259,7 @@ class Resolver(BaseResolver):
         )
         if has_conflicting_requirement:
             raise InstallationError(
-                f"Double requirement given: {install_req} "
-                f"(already in {existing_req}, name={install_req.name!r})"
+                f"依赖要求重复给出：{install_req}（已存在于 {existing_req}, name={install_req.name!r})"
             )
 
         # When no existing requirement exists, add the requirement as a
@@ -283,9 +279,7 @@ class Resolver(BaseResolver):
         )
         if does_not_satisfy_constraint:
             raise InstallationError(
-                f"Could not satisfy constraints for '{install_req.name}': "
-                "installation from path or url cannot be "
-                "constrained to a version"
+                f"无法满足以下对象的约束：'{install_req.name}'：从路径或 url 安装无法约束到某个版本"
             )
         # If we're now installing a constraint, mark the existing
         # object for real installation.
@@ -298,7 +292,7 @@ class Resolver(BaseResolver):
             sorted(set(existing_req.extras) | set(install_req.extras))
         )
         logger.debug(
-            "Setting %s extras to: %s",
+            "正在把 %s 的附加项设为：%s",
             existing_req,
             existing_req.extras,
         )
@@ -316,9 +310,7 @@ class Resolver(BaseResolver):
             return req.user_supplied or req.constraint
 
     def _set_req_to_reinstall(self, req: InstallRequirement) -> None:
-        """
-        Set a requirement to be installed.
-        """
+        "\n        设置一个待安装的依赖要求。\n        "
         # Don't uninstall the conflict if doing a user install and the
         # conflict is not a user install.
         assert req.satisfied_by is not None
@@ -357,7 +349,7 @@ class Resolver(BaseResolver):
 
         if not self._is_upgrade_allowed(req_to_install):
             if self.upgrade_strategy == "only-if-needed":
-                return "already satisfied, skipping upgrade"
+                return "已满足，跳过升级"
             return "already satisfied"
 
         # Check for the possibility of an upgrade.  For link-based
@@ -387,14 +379,12 @@ class Resolver(BaseResolver):
         # Log a warning per PEP 592 if necessary before returning.
         link = best_candidate.link
         if link.is_yanked:
-            reason = link.yanked_reason or "<none given>"
+            reason = link.yanked_reason or "<未给出>"
             msg = (
                 # Mark this as a unicode string to prevent
                 # "UnicodeEncodeError: 'ascii' codec can't encode character"
                 # in Python 2 when the reason contains non-ascii characters.
-                "The candidate selected for download or install is a "
-                f"yanked version: {best_candidate}\n"
-                f"Reason for being yanked: {reason}"
+                f"被选中用于下载或安装的候选是被撤回（yank）的版本：{best_candidate}\n被撤回的原因：{reason}"
             )
             logger.warning(msg)
 
@@ -421,14 +411,14 @@ class Resolver(BaseResolver):
         if self.wheel_cache is None or self.preparer.require_hashes:
             return
 
-        assert req.link is not None, "_find_requirement_link unexpectedly returned None"
+        assert req.link is not None, "_find_requirement_link 意外返回了 None"
         cache_entry = self.wheel_cache.get_cache_entry(
             link=req.link,
             package_name=req.name,
             supported_tags=get_supported(),
         )
         if cache_entry is not None:
-            logger.debug("使用缓存: wheel link: %s", cache_entry.link)
+            logger.debug("使用缓存的 wheel 链接：%s", cache_entry.link)
             if req.link is req.original_link and cache_entry.persistent:
                 req.cached_wheel_source_link = req.link
             if cache_entry.origin is not None:
@@ -442,9 +432,7 @@ class Resolver(BaseResolver):
             req.link = cache_entry.link
 
     def _get_dist_for(self, req: InstallRequirement) -> BaseDistribution:
-        """Takes a InstallRequirement and returns a single AbstractDist \
-        representing a prepared variant of the same.
-        """
+        "接受一个 InstallRequirement，并返回表示同一依赖要求已准备版本的单个 AbstractDist         "
         if req.editable:
             return self.preparer.prepare_editable_requirement(req)
 
@@ -482,7 +470,7 @@ class Resolver(BaseResolver):
                 self._set_req_to_reinstall(req)
             else:
                 logger.info(
-                    "Requirement already satisfied (use --upgrade to upgrade): %s",
+                    "依赖要求已满足（使用 --upgrade 可升级）：%s",
                     req,
                 )
         return dist
@@ -492,10 +480,7 @@ class Resolver(BaseResolver):
         requirement_set: RequirementSet,
         req_to_install: InstallRequirement,
     ) -> list[InstallRequirement]:
-        """Prepare a single requirements file.
-
-        :return: A list of additional InstallRequirements to also install.
-        """
+        "准备单个依赖要求文件。\n\n        :return: 需要一并安装的额外 InstallRequirement 列表。\n        "
         # Tell user what we are doing for this requirement:
         # obtain (editable), skipping, processing (local url), collecting
         # (remote url or package name)
@@ -548,7 +533,7 @@ class Resolver(BaseResolver):
             if not self.ignore_dependencies:
                 if req_to_install.extras:
                     logger.debug(
-                        "Installing extra requirements: %r",
+                        "正在安装额外依赖要求：%r",
                         ",".join(req_to_install.extras),
                     )
                 missing_requested = sorted(
@@ -556,7 +541,7 @@ class Resolver(BaseResolver):
                 )
                 for missing in missing_requested:
                     logger.warning(
-                        "%s %s does not provide the extra '%s'",
+                        "%s %s 未提供附加项 '%s'",
                         dist.raw_name,
                         dist.version,
                         missing,
@@ -573,12 +558,7 @@ class Resolver(BaseResolver):
     def get_installation_order(
         self, req_set: RequirementSet
     ) -> list[InstallRequirement]:
-        """Create the installation order.
-
-        The installation order is topological - requirements are installed
-        before the requiring thing. We break cycles at an arbitrary point,
-        and make no other guarantees.
-        """
+        "生成安装顺序。\n\n        安装顺序是拓扑序 —— 依赖要求先于要求它的对象安装。我们会在任意点\n        打破循环，并不作其他保证。\n        "
         # The current implementation, which we may change at any point
         # installs the user specified things in the order given, except when
         # dependencies must come earlier to achieve topological order.

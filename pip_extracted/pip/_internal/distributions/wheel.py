@@ -16,22 +16,16 @@ if TYPE_CHECKING:
 
 
 class WheelDistribution(AbstractDistribution):
-    """Represents a wheel distribution.
-
-    This does not need any preparation as wheels can be directly unpacked.
-    """
+    "表示一个 wheel 分发包。\n\n    无需任何准备，因为 wheel 可以直接解包。\n    "
 
     @property
     def build_tracker_id(self) -> str | None:
         return None
 
     def get_metadata_distribution(self) -> BaseDistribution:
-        """Loads the metadata from the wheel file into memory and returns a
-        Distribution that uses it, not relying on the wheel file or
-        requirement.
-        """
-        assert self.req.local_file_path, "Set as part of preparation during download"
-        assert self.req.name, "Wheels are never unnamed"
+        "从 wheel 文件把元数据读入内存，并返回使用这些元数据的\n        Distribution 对象，不再依赖该 wheel 文件或依赖要求。\n        "
+        assert self.req.local_file_path, "作为下载过程中准备步骤的一部分设置"
+        assert self.req.name, "wheel 永远不会是未命名的"
         wheel = FilesystemWheel(self.req.local_file_path)
         return get_wheel_distribution(wheel, canonicalize_name(self.req.name))
 

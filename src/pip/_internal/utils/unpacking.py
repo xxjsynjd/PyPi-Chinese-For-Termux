@@ -1,4 +1,4 @@
-"""Utilities related archives."""
+"与归档文件相关的工具。"
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ try:
 
     SUPPORTED_EXTENSIONS += BZ2_EXTENSIONS
 except ImportError:
-    logger.debug("bz2 module is not available")
+    logger.debug("bz2 模块不可用")
 
 try:
     # Only for Python 3.3+
@@ -39,11 +39,11 @@ try:
 
     SUPPORTED_EXTENSIONS += XZ_EXTENSIONS
 except ImportError:
-    logger.debug("lzma module is not available")
+    logger.debug("lzma 模块不可用")
 
 
 def current_umask() -> int:
-    """Get the current umask which involves having to set it temporarily."""
+    "获取当前 umask，这需要临时设置一次。"
     mask = os.umask(0)
     os.umask(mask)
     return mask
@@ -62,8 +62,7 @@ def split_leading_dir(path: str) -> list[str]:
 
 
 def has_leading_dir(paths: Iterable[str]) -> bool:
-    """Returns true if all the paths have the same leading path name
-    (i.e., everything is in one subdirectory in an archive)"""
+    "若所有路径具有相同的前缀路径名则返回 True\n    （即所有内容都位于归档中的同一个子目录里）"
     common_prefix = None
     for path in paths:
         prefix, rest = split_leading_dir(path)
@@ -79,13 +78,7 @@ def has_leading_dir(paths: Iterable[str]) -> bool:
 def is_within_directory(
     directory: str, target: str, *, resolve_symlinks: bool = False
 ) -> bool:
-    """
-    Return true if the absolute path of target is within the directory
-    (including when target is equal to the directory).
-
-    When ``resolve_symlinks`` is true, resolve symlinks before comparing so
-    traversal through a symlink (e.g. "link/../file") is also caught.
-    """
+    "\n    若 target 的绝对路径位于该目录内（包括 target 等于该目录的情况），\n    返回 True。\n\n    当 ``resolve_symlinks`` 为真时，在比较前先解析符号链接，\n    因此通过符号链接穿越（例如 \"link/../file\"）也能被发现。\n    "
     if resolve_symlinks:
         abs_directory = os.path.realpath(directory)
         abs_target = os.path.realpath(target)
@@ -93,7 +86,9 @@ def is_within_directory(
         abs_directory = os.path.abspath(directory)
         abs_target = os.path.abspath(target)
 
-    return abs_target == abs_directory or abs_target.startswith(abs_directory + os.sep)
+    return abs_target == abs_directory or abs_target.startswith(
+        os.path.join(abs_directory, "")
+    )
 
 
 def _get_default_mode_plus_executable() -> int:
@@ -101,10 +96,7 @@ def _get_default_mode_plus_executable() -> int:
 
 
 def set_extracted_file_to_default_mode_plus_executable(path: str) -> None:
-    """
-    Make file present at path have execute for user/group/world
-    (chmod +x) is no-op on windows per python docs
-    """
+    "\n    使 path 处的文件对用户/组/其他具有可执行权限\n    （按 Python 文档，在 Windows 上 chmod +x 为空操作）\n    "
     os.chmod(path, _get_default_mode_plus_executable())
 
 
@@ -138,8 +130,7 @@ def unzip_file(filename: str, location: str, flatten: bool = True) -> None:
             dir = os.path.dirname(fn)
             if not is_within_directory(location, fn):
                 message = (
-                    "The zip file ({}) has a file ({}) trying to install "
-                    "outside target directory ({})"
+                    "zip 文件（{}）中的文件（{}）试图安装到目标目录（{}）之外"
                 )
                 raise InstallationError(message.format(filename, fn, location))
             if fn.endswith(("/", "\\")):
@@ -181,7 +172,7 @@ def untar_file(filename: str, location: str) -> None:
         mode = "r"
     else:
         logger.warning(
-            "Cannot determine compression type for file %s",
+            "无法确定文件 %s 的压缩类型",
             filename,
         )
         mode = "r:*"
@@ -232,7 +223,7 @@ def untar_file(filename: str, location: str) -> None:
                         else:
                             raise
                 except tarfile.TarError as exc:
-                    message = "Invalid member in the tar file {}: {}"
+                    message = "tar 文件 {} 中的成员无效：{}"
                     # Filter error messages mention the member name.
                     # No need to add it here.
                     raise InstallationError(
@@ -258,7 +249,7 @@ def untar_file(filename: str, location: str) -> None:
 
 
 def is_symlink_target_in_tar(tar: tarfile.TarFile, tarinfo: tarfile.TarInfo) -> bool:
-    """Check if the file pointed to by the symbolic link is in the tar archive"""
+    "检查符号链接指向的文件是否在 tar 归档中"
     linkname = os.path.join(os.path.dirname(tarinfo.name), tarinfo.linkname)
 
     linkname = os.path.normpath(linkname)
@@ -277,7 +268,7 @@ def _untar_without_filter(
     tar: tarfile.TarFile,
     leading: bool,
 ) -> None:
-    """Fallback for Python without tarfile.data_filter"""
+    "在没有 tarfile.data_filter 的 Python 上的后备实现"
     # NOTE: This function can be removed once pip requires CPython ≥ 3.12.​
     # PEP 706 added tarfile.data_filter, made tarfile extraction operations more secure.
     # This feature is fully supported from CPython 3.12 onward.
@@ -294,8 +285,7 @@ def _untar_without_filter(
             location, path, resolve_symlinks=True
         ):
             message = (
-                "The tar file ({}) has a file ({}) trying to install "
-                "outside target directory ({})"
+                "tar 文件（{}）中的文件（{}）试图安装到目标目录（{}）之外"
             )
             raise InstallationError(message.format(filename, path, location))
         if member.isdir():
@@ -306,16 +296,14 @@ def _untar_without_filter(
             target = os.path.join(os.path.dirname(path), member.linkname)
             if not is_within_directory(location, target, resolve_symlinks=True):
                 message = (
-                    "The tar file ({}) has a file ({}) trying to install "
-                    "outside target directory ({})"
+                    "tar 文件（{}）中的文件（{}）试图安装到目标目录（{}）之外"
                 )
                 raise InstallationError(
                     message.format(filename, member.name, member.linkname)
                 )
             if not is_symlink_target_in_tar(tar, member):
                 message = (
-                    "The tar file ({}) has a file ({}) trying to install "
-                    "outside target directory ({})"
+                    "tar 文件（{}）中的文件（{}）试图安装到目标目录（{}）之外"
                 )
                 raise InstallationError(
                     message.format(filename, member.name, member.linkname)
@@ -326,7 +314,7 @@ def _untar_without_filter(
                 # Some corrupt tar files seem to produce this
                 # (specifically bad symlinks)
                 logger.warning(
-                    "In the tar file %s the member %s is invalid: %s",
+                    "在 tar 文件 %s 中，成员 %s 无效：%s",
                     filename,
                     member.name,
                     exc,
@@ -339,7 +327,7 @@ def _untar_without_filter(
                 # Some corrupt tar files seem to produce this
                 # (specifically bad symlinks)
                 logger.warning(
-                    "In the tar file %s the member %s is invalid: %s",
+                    "在 tar 文件 %s 中，成员 %s 无效：%s",
                     filename,
                     member.name,
                     exc,
@@ -362,12 +350,7 @@ def unpack_file(
     location: str,
     content_type: str | None = None,
 ) -> None:
-    """Unpack ``filename`` into ``location``.
-
-    Archive format is chosen in order of decreasing reliability:
-    ``content_type``, then filename extension, then magic signature
-    (unambiguous matches only).
-    """
+    "把 ``filename`` 解包到 ``location``。\n\n    归档格式按可靠性从高到低依次判断：\n    先是 ``content_type``，然后是文件扩展名，最后是魔数签名\n    （仅使用唯一匹配）。\n    "
     filename = os.path.realpath(filename)
     zip_flatten = not filename.endswith(".whl")
 
@@ -395,13 +378,12 @@ def unpack_file(
     if is_tarfile and not is_zipfile:
         return _untar()
     if is_zipfile and is_tarfile:
-        logger.error("Ambiguous file signature in %s.", filename)
+        logger.error("%s 中的文件签名有歧义。", filename)
 
     logger.critical(
-        "Cannot unpack file %s (downloaded from %s, content-type: %s); "
-        "cannot detect archive format",
+        "无法解包文件 %s（下载自 %s，content-type：%s）；无法识别归档格式",
         filename,
         location,
         content_type,
     )
-    raise InstallationError(f"Cannot determine archive format of {location}")
+    raise InstallationError(f"无法确定以下文件的归档格式：{location}")

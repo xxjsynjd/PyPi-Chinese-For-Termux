@@ -6,9 +6,7 @@ from pip._internal.cli.base_command import Command
 from pip._internal.cli.status_codes import SUCCESS
 from pip._internal.utils.misc import get_prog
 
-BASE_COMPLETION = """
-# pip {shell} completion start{script}# pip {shell} completion end
-"""
+BASE_COMPLETION = "\n# pip {shell} 补全开始{script}# pip {shell} 补全结束\n"
 
 COMPLETION_SCRIPTS = {
     "bash": """
@@ -79,7 +77,7 @@ COMPLETION_SCRIPTS = {
 
 
 class CompletionCommand(Command):
-    """A helper command to be used for command completion."""
+    "用于命令补全的辅助命令。"
 
     ignore_require_venv = True
 
@@ -90,7 +88,7 @@ class CompletionCommand(Command):
             action="store_const",
             const="bash",
             dest="shell",
-            help="Emit completion code for bash",
+            help="输出 bash 的补全代码",
         )
         self.cmd_opts.add_option(
             "--zsh",
@@ -98,7 +96,7 @@ class CompletionCommand(Command):
             action="store_const",
             const="zsh",
             dest="shell",
-            help="Emit completion code for zsh",
+            help="输出 zsh 的补全代码",
         )
         self.cmd_opts.add_option(
             "--fish",
@@ -106,7 +104,7 @@ class CompletionCommand(Command):
             action="store_const",
             const="fish",
             dest="shell",
-            help="Emit completion code for fish",
+            help="输出 fish 的补全代码",
         )
         self.cmd_opts.add_option(
             "--powershell",
@@ -114,13 +112,13 @@ class CompletionCommand(Command):
             action="store_const",
             const="powershell",
             dest="shell",
-            help="Emit completion code for powershell",
+            help="输出 powershell 的补全代码",
         )
 
         self.parser.insert_option_group(0, self.cmd_opts)
 
     def run(self, options: Values, args: list[str]) -> int:
-        """Prints the completion code of the given shell"""
+        "打印指定 shell 的补全代码"
         shells = COMPLETION_SCRIPTS.keys()
         shell_options = ["--" + shell for shell in sorted(shells)]
         if options.shell in shells:
@@ -131,6 +129,6 @@ class CompletionCommand(Command):
             return SUCCESS
         else:
             sys.stderr.write(
-                "ERROR: You must pass {}\n".format(" or ".join(shell_options))
+                "错误：你必须传入 {}\n".format(" or ".join(shell_options))
             )
             return SUCCESS

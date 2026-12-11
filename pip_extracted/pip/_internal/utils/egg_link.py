@@ -32,9 +32,7 @@ def _egg_link_names(raw_name: str) -> list[str]:
 
 
 def egg_link_path_from_sys_path(raw_name: str) -> str | None:
-    """
-    Look for a .egg-link file for project name, by walking sys.path.
-    """
+    "\n    沿 sys.path 查找项目名对应的 .egg-link 文件。\n    "
     egg_link_names = _egg_link_names(raw_name)
     for path_item in sys.path:
         for egg_link_name in egg_link_names:

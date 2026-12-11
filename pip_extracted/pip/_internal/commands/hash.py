@@ -12,12 +12,7 @@ logger = logging.getLogger(__name__)
 
 
 class HashCommand(Command):
-    """
-    Compute a hash of a local package archive.
-
-    These can be used with --hash in a requirements file to do repeatable
-    installs.
-    """
+    "\n    计算本地包归档文件的哈希值。\n\n    这些哈希值可与依赖要求文件中的 --hash 一起使用，以实现可重复安装。\n    "
 
     usage = "%prog [options] <file> ..."
     ignore_require_venv = True
@@ -30,7 +25,7 @@ class HashCommand(Command):
             choices=STRONG_HASHES,
             action="store",
             default=FAVORITE_HASH,
-            help="The hash algorithm to use: one of {}".format(
+            help="要使用的哈希算法：{} 中的一种".format(
                 ", ".join(STRONG_HASHES)
             ),
         )
@@ -50,7 +45,7 @@ class HashCommand(Command):
 
 
 def _hash_of_file(path: str, algorithm: str) -> str:
-    """Return the hash digest of a file."""
+    "返回文件的哈希摘要。"
     with open(path, "rb") as archive:
         hash = hashlib.new(algorithm)
         for chunk in read_chunks(archive):

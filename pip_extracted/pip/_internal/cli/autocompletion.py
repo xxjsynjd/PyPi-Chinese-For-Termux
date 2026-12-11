@@ -1,4 +1,4 @@
-"""Logic that powers autocompletion installed by ``pip completion``."""
+"为 ``pip completion`` 安装的自动补全功能提供逻辑。"
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from pip._internal.commands import commands_dict, create_command
 
 
 def autocomplete() -> None:
-    """Entry Point for completion of main and subcommand options."""
+    "主命令与子命令选项补全的入口点。"
     # Don't complete if user hasn't sourced bash_completion file.
     if "PIP_AUTO_COMPLETE" not in os.environ:
         return

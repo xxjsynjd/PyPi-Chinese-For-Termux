@@ -18,10 +18,7 @@ site_packages: str = sysconfig.get_path("purelib")
 
 
 def get_major_minor_version() -> str:
-    """
-    Return the major-minor version of the current Python as a string, e.g.
-    "3.7" or "3.10".
-    """
+    "\n    以字符串形式返回当前 Python 的主次版本号，例如\n    \"3.7\" 或 \"3.10\"。\n    "
     return "{}.{}".format(*sys.version_info)
 
 
@@ -48,8 +45,7 @@ def change_root(new_root: str, pathname: str) -> str:
 
     else:
         raise InstallationError(
-            f"Unknown platform: {os.name}\n"
-            "Can not change root path prefix on unknown platform."
+            f"未知平台：{os.name}\n在未知平台上无法更改根路径前缀。\n"
         )
 
 
@@ -62,7 +58,7 @@ def get_src_prefix() -> str:
             src_prefix = os.path.join(os.getcwd(), "src")
         except OSError:
             # In case the current working directory has been renamed or deleted
-            sys.exit("The folder you are executing pip from can no longer be found.")
+            sys.exit("你运行 pip 时所在的文件夹已不存在。")
 
     # under macOS + virtualenv sys.prefix is not properly resolved
     # it is something like /path/to/python/bin/..

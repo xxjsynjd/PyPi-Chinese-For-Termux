@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 
 class NoOpBuildEnvironment(BuildEnvironment):
-    """A no-op drop-in replacement for BuildEnvironment"""
+    "BuildEnvironment 的空操作替代实现"
 
     def __init__(self) -> None:
         self.python_executable = sys.executable

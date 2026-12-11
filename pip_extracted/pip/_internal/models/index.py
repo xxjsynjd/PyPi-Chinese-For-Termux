@@ -2,7 +2,7 @@ import urllib.parse
 
 
 class PackageIndex:
-    """Represents a Package Index and provides easier access to endpoints"""
+    "表示一个包索引，并提供更方便的端点访问方式"
 
     __slots__ = ["url", "netloc", "simple_url", "pypi_url", "file_storage_domain"]
 

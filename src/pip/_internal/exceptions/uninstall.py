@@ -1,4 +1,4 @@
-"""Uninstall-related pip exceptions."""
+"卸载相关的 pip 异常。"
 
 from __future__ import annotations
 
@@ -20,20 +20,18 @@ class UninstallMissingRecord(DiagnosticPipError):
         if not installer or installer == "pip":
             dep = f"{distribution.raw_name}=={distribution.version}"
             hint = Text.assemble(
-                "You might be able to recover from this via: ",
+                "你也许可以通过以下方式恢复：",
                 (f"pip install --ignore-installed --no-deps {dep}", "green"),
             )
         else:
             hint = Text(
-                f"The package was installed by {installer}. "
-                "You should check if it can uninstall the package."
+                f"该包是由 {installer} 安装的。你应检查它是否能卸载该包。"
             )
 
         super().__init__(
-            message=Text(f"Cannot uninstall {distribution}"),
+            message=Text(f"无法卸载 {distribution}"),
             context=(
-                "The package's contents are unknown: "
-                f"no RECORD file was found for {distribution.raw_name}."
+                f"该包的内容未知：未找到以下包对应的 RECORD 文件：{distribution.raw_name}."
             ),
             hint_stmt=hint,
         )
@@ -44,11 +42,9 @@ class LegacyDistutilsInstall(DiagnosticPipError):
 
     def __init__(self, *, distribution: BaseDistribution) -> None:
         super().__init__(
-            message=Text(f"Cannot uninstall {distribution}"),
+            message=Text(f"无法卸载 {distribution}"),
             context=(
-                "It is a distutils installed project and thus we cannot accurately "
-                "determine which files belong to it which would lead to only a partial "
-                "uninstall."
+                "它是用 distutils 安装的项目，因此我们无法准确判断哪些文件属于它，这会导致只能部分卸载。"
             ),
             hint_stmt=None,
         )

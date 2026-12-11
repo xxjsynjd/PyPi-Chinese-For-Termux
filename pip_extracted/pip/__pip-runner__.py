@@ -1,8 +1,4 @@
-"""Execute exactly this copy of pip, within a different environment.
-
-This file is named as it is, to ensure that this module can't be imported via
-an import statement.
-"""
+"在另一个环境中精确执行当前这份 pip 副本。\n\n本文件之所以这样命名，是为了确保该模块无法通过 import 语句被导入。"
 
 # /!\ This version compatibility check section must be Python 2 compatible. /!\
 
@@ -18,7 +14,7 @@ def version_str(version):  # type: ignore
 
 if sys.version_info[:2] < PYTHON_REQUIRES:
     raise SystemExit(
-        "This version of pip does not support python {} (requires >={}).".format(
+        "此版本的 pip 不支持 Python {}（要求 >= {}）。".format(
             version_str(sys.version_info[:2]), version_str(PYTHON_REQUIRES)
         )
     )
@@ -46,5 +42,5 @@ class PipImportRedirectingFinder:
 
 sys.meta_path.insert(0, PipImportRedirectingFinder())
 
-assert __name__ == "__main__", "Cannot run __pip-runner__.py as a non-main module"
+assert __name__ == "__main__", "不能以非主模块的方式运行 __pip-runner__.py"
 runpy.run_module("pip", run_name="__main__", alter_sys=True)

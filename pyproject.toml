@@ -1,7 +1,7 @@
 [project]
 dynamic = ["version"]
 name = "pip"
-description = "The PyPA recommended tool for installing Python packages."
+description = "PyPA 推荐的 Python 包安装工具。"
 readme = "README.rst"
 license = "MIT"
 license-files = [
@@ -35,8 +35,8 @@ authors = [
 requires-python = ">=3.10"
 
 [project.scripts]
-pip = "pip._internal.cli.main:main"
-pip3 = "pip._internal.cli.main:main"
+pip = "pip._internal.cli.main:cli"
+pip3 = "pip._internal.cli.main:cli"
 
 [project.urls]
 Homepage = "https://pip.pypa.io/"
@@ -78,6 +78,7 @@ test-common-wheels = [
     "pytest-subket >= 0.8.1",
     "keyring",
     "cmake",
+    "rich",
 ]
 
 typecheck = [

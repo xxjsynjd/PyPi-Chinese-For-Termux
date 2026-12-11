@@ -1,6 +1,4 @@
-"""
-Requirements file parsing
-"""
+"\n依赖要求文件解析\n"
 
 from __future__ import annotations
 
@@ -161,10 +159,7 @@ def parse_requirements(
 
 
 def preprocess(content: str) -> ReqFileLines:
-    """Split, filter, and join lines, and return a line iterator
-
-    :param content: the content of the requirements file
-    """
+    "分割、过滤并重新连接各行，返回一个行迭代器\n\n    :param content: 依赖要求文件的内容\n    "
     lines_enum: ReqFileLines = enumerate(content.splitlines(), start=1)
     lines_enum = join_lines(lines_enum)
     lines_enum = ignore_comments(lines_enum)
@@ -177,7 +172,7 @@ def handle_requirement_line(
     options: optparse.Values | None = None,
 ) -> ParsedRequirement:
     # preserve for the nested code path
-    line_comes_from = "{} {} (line {})".format(
+    line_comes_from = "{} {}（第 {} 行）".format(
         "-c" if line.constraint else "-r",
         line.filename,
         line.lineno,
@@ -216,7 +211,7 @@ def handle_option_line(
 ) -> None:
     if opts.hashes:
         logger.warning(
-            "%s line %s has --hash but no requirement, and will be ignored.",
+            "%s 第 %s 行带有 --hash 但没有依赖要求，将被忽略。",
             filename,
             lineno,
         )
@@ -342,7 +337,7 @@ class RequirementsFileParser:
     def parse(
         self, filename: str, constraint: bool
     ) -> Generator[ParsedLine, None, None]:
-        """Parse a given file, yielding parsed lines."""
+        "解析给定文件，逐行产出解析结果。"
         yield from self._parse_and_recurse(
             filename, constraint, [{os.path.abspath(filename): None}]
         )
@@ -383,12 +378,12 @@ class RequirementsFileParser:
                 if req_path in parsed_files:
                     initial_file = parsed_files[req_path]
                     tail = (
-                        f" and again in {initial_file}"
+                        f" 以及再次于 {initial_file}"
                         if initial_file is not None
                         else ""
                     )
                     raise RequirementsFileParseError(
-                        f"{req_path} recursively references itself in {filename}{tail}"
+                        f"{req_path} 中递归引用了自身：{filename}{tail}"
                     )
                 # Keeping a track where was each file first included in
                 new_parsed_files = parsed_files.copy()
@@ -411,7 +406,7 @@ class RequirementsFileParser:
                 args_str, opts = self._line_parser(line)
             except OptionParsingError as e:
                 # add offending line
-                msg = f"Invalid requirement: {line}\n{e.msg}"
+                msg = f"无效的依赖要求：{line}\n{e.msg}"
                 raise RequirementsFileParseError(msg)
 
             yield ParsedLine(
@@ -439,7 +434,7 @@ def get_line_parser(finder: PackageFinder | None) -> LineParser:
         try:
             options = shlex.split(options_str)
         except ValueError as e:
-            raise OptionParsingError(f"Could not split options: {options_str}") from e
+            raise OptionParsingError(f"无法分割选项：{options_str}") from e
 
         opts, _ = parser.parse_args(options, defaults)
 
@@ -449,10 +444,7 @@ def get_line_parser(finder: PackageFinder | None) -> LineParser:
 
 
 def break_args_options(line: str) -> tuple[str, str]:
-    """Break up the line into an args and options string.  We only want to shlex
-    (and then optparse) the options, not the args.  args can contain markers
-    which are corrupted by shlex.
-    """
+    "把该行拆成参数与选项两个字符串。我们只想对选项做 shlex\n    （以及随后的 optparse）处理，而不处理参数。参数中可能包含\n    会被 shlex 破坏的标记。\n    "
     tokens = line.split(" ")
     args = []
     options = tokens[:]
@@ -471,9 +463,7 @@ class OptionParsingError(Exception):
 
 
 def build_parser() -> optparse.OptionParser:
-    """
-    Return a parser for parsing requirement lines
-    """
+    "\n    返回用于解析依赖要求行的解析器\n    "
     parser = optparse.OptionParser(add_help_option=False)
 
     option_factories = SUPPORTED_OPTIONS + SUPPORTED_OPTIONS_REQ
@@ -494,9 +484,7 @@ def build_parser() -> optparse.OptionParser:
 
 
 def join_lines(lines_enum: ReqFileLines) -> ReqFileLines:
-    """Joins a line ending in '\' with the previous line (except when following
-    comments).  The joined line takes on the index of the first line.
-    """
+    "把以 '' 结尾的行与上一行连接（行尾为注释时除外）。\n    连接后的行采用第一行的行号。"
     primary_line_number = None
     new_line: list[str] = []
     for line_number, line in lines_enum:
@@ -523,9 +511,7 @@ def join_lines(lines_enum: ReqFileLines) -> ReqFileLines:
 
 
 def ignore_comments(lines_enum: ReqFileLines) -> ReqFileLines:
-    """
-    Strips comments and filter empty lines.
-    """
+    "\n    去掉注释并过滤空行。\n    "
     for line_number, line in lines_enum:
         line = COMMENT_RE.sub("", line)
         line = line.strip()
@@ -563,13 +549,7 @@ def expand_env_variables(lines_enum: ReqFileLines) -> ReqFileLines:
 def get_file_content(
     url: str, session: PipSession, *, constraint: bool = False
 ) -> tuple[str, str]:
-    """Gets the content of a file; it may be a filename, file: URL, or
-    http: URL.  Returns (location, content).  Content is unicode.
-    Respects # -*- coding: declarations on the retrieved files.
-
-    :param url:         File path or url.
-    :param session:     PipSession instance.
-    """
+    "获取文件内容：它可以是文件名、file: URL 或\n    http: URL。返回 (location, content)。content 为 unicode。\n    会遵循所获取文件中的 # -*- coding: 声明。\n\n    :param url:         文件路径或 url。\n    :param session:     PipSession 实例。\n    "
     scheme = urllib.parse.urlsplit(url).scheme
     # Pip has special support for file:// URLs (LocalFSAdapter).
     if scheme in ["http", "https", "file"]:
@@ -586,7 +566,7 @@ def get_file_content(
             raw_content = f.read()
     except OSError as exc:
         kind = "constraint" if constraint else "requirements"
-        raise InstallationError(f"Could not open {kind} file: {exc}")
+        raise InstallationError(f"无法打开 {kind} file: {exc}")
 
     content = _decode_req_file(raw_content, url)
 
@@ -610,10 +590,7 @@ def _decode_req_file(data: bytes, url: str) -> str:
     except UnicodeDecodeError:
         locale_encoding = get_locale_encoding() or sys.getdefaultencoding()
         logging.warning(
-            "unable to decode data from %s with default encoding %s, "
-            "falling back to encoding from locale: %s. "
-            "If this is intentional you should specify the encoding with a "
-            "PEP-263 style comment, e.g. '# -*- coding: %s -*-'",
+            "无法解码来自 %s 的数据（默认编码 %s），改用区域设置中的编码：%s。若这是有意为之，你应使用 PEP-263 风格的注释指定编码，例如 '# -*- coding: %s -*-'",
             url,
             DEFAULT_ENCODING,
             locale_encoding,

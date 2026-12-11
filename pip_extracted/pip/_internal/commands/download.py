@@ -14,24 +14,9 @@ logger = logging.getLogger(__name__)
 
 
 class DownloadCommand(RequirementCommand):
-    """
-    Download packages from:
+    "\n    从以下来源下载包：\n\n    - 使用依赖要求说明从 PyPI（及其他索引）下载。\n    - VCS 项目地址。\n    - 本地项目目录。\n    - 本地或远程源码归档文件。\n\n    pip 也支持从“依赖要求文件”下载，它能方便地一次性指定要下载的整个环境。\n    "
 
-    - PyPI (and other indexes) using requirement specifiers.
-    - VCS project urls.
-    - Local project directories.
-    - Local or remote source archives.
-
-    pip also supports downloading from "requirements files", which provide
-    an easy way to specify a whole environment to be downloaded.
-    """
-
-    usage = """
-      %prog [options] <requirement specifier> [package-index-options] ...
-      %prog [options] -r <requirements file> [package-index-options] ...
-      %prog [options] <vcs project url> ...
-      %prog [options] <local project path> ...
-      %prog [options] <archive url/path> ..."""
+    usage = "\n      %prog [options] <requirement specifier> [package-index-options] ...\n      %prog [options] -r <requirements file> [package-index-options] ...\n      %prog [options] <vcs project url> ...\n      %prog [options] <local project path> ...\n      %prog [options] <archive url/path> ..."
 
     def add_options(self) -> None:
         self.cmd_opts.add_option(cmdoptions.constraints())
@@ -57,7 +42,7 @@ class DownloadCommand(RequirementCommand):
             dest="download_dir",
             metavar="dir",
             default=os.curdir,
-            help="Download packages into <dir>.",
+            help="把包下载到 <dir> 中。",
         )
 
         cmdoptions.add_target_python_options(self.cmd_opts)
@@ -145,6 +130,6 @@ class DownloadCommand(RequirementCommand):
                 downloaded.append(req.name)
 
         if downloaded:
-            write_output("Successfully downloaded %s", " ".join(downloaded))
+            write_output("已成功下载 %s", " ".join(downloaded))
 
         return SUCCESS

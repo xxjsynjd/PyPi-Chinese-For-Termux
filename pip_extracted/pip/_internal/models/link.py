@@ -38,11 +38,7 @@ PathComponent = NewType("PathComponent", str)
 
 
 def _to_path_component(name: str) -> PathComponent:
-    """Reduce ``name`` to a single path component, or ``""`` if it has none.
-
-    ``os.path.basename`` drops any directory part, drive letter, or separator;
-    a ``.``, ``..``, or empty result is not a component and becomes ``""``.
-    """
+    "把 ``name`` 缩减为单个路径组件；若不含任何组件则返回 ``\"\"``。\n\n    ``os.path.basename`` 会丢弃目录部分、盘符或分隔符；\n    结果为 ``.``、``..`` 或空都不算有效组件，会变成 ``\"\"``。\n    "
     name = os.path.basename(name)
     if name in ("", os.curdir, os.pardir):
         return PathComponent("")
@@ -51,14 +47,10 @@ def _to_path_component(name: str) -> PathComponent:
 
 
 def as_path_component(name: str) -> PathComponent:
-    """Like ``_to_path_component`` but reject the empty result.
-
-    Use where a file is about to be written, so a missing name is an error
-    rather than a silent fallback to the directory itself.
-    """
+    "类似 ``_to_path_component``，但拒绝空结果。\n\n    在即将写入文件的地方使用，这样缺失名称会报错，而不是静默\n    回退到目录本身。\n    "
     component = _to_path_component(name)
     if not component:
-        raise ValueError(f"Unexpected file name derived from URL: {name!r}")
+        raise ValueError(f"从 URL 推导出的文件名不符合预期：{name!r}")
 
     return component
 
@@ -110,7 +102,7 @@ class LinkHash:
     @classmethod
     @functools.cache
     def find_hash_url_fragment(cls, url: str) -> LinkHash | None:
-        """Search a string for a checksum algorithm name and encoded output value."""
+        "在字符串中搜索校验和算法名及编码后的输出值。"
         match = cls._hash_url_fragment_re.search(url)
         if match is None:
             return None
@@ -121,13 +113,11 @@ class LinkHash:
         return {self.name: self.value}
 
     def as_hashes(self) -> Hashes:
-        """Return a Hashes instance which checks only for the current hash."""
+        "返回只校验当前哈希值的 Hashes 实例。"
         return Hashes({self.name: [self.value]})
 
     def is_hash_allowed(self, hashes: Hashes | None) -> bool:
-        """
-        Return True if the current hash is allowed by `hashes`.
-        """
+        "\n        若当前哈希值被 `hashes` 允许，则返回 True。\n        "
         if hashes is None:
             return False
         return hashes.is_hash_allowed(self.name, hex_digest=self.value)
@@ -135,7 +125,7 @@ class LinkHash:
 
 @dataclass(frozen=True)
 class MetadataFile:
-    """Information about a core metadata file associated with a distribution."""
+    "与某个分发关联的核心元数据文件的信息。"
 
     hashes: dict[str, str] | None
 
@@ -156,18 +146,13 @@ def supported_hashes(hashes: dict[str, str] | None) -> dict[str, str] | None:
 
 
 def _clean_url_path_part(part: str) -> str:
-    """
-    Clean a "part" of a URL path (i.e. after splitting on "@" characters).
-    """
+    "\n    清理 URL 路径中的“片段”（即在 “@” 字符处分割之后的部分）。\n    "
     # We unquote prior to quoting to make sure nothing is double quoted.
     return urllib.parse.quote(urllib.parse.unquote(part))
 
 
 def _clean_file_url_path(part: str) -> str:
-    """
-    Clean the first part of a URL path that corresponds to a local
-    filesystem path (i.e. the first part after splitting on "@" characters).
-    """
+    "\n    清理 URL 路径中对应本地文件系统路径的第一部分\n    （即在 “@” 字符处分割之后的第一部分）。\n    "
     import urllib.request
 
     # We unquote prior to quoting to make sure nothing is double quoted.
@@ -187,9 +172,7 @@ _reserved_chars_re = re.compile("(@|%2F)", re.IGNORECASE)
 
 
 def _clean_url_path(path: str, is_local_path: bool) -> str:
-    """
-    Clean the path portion of a URL.
-    """
+    "\n    清理 URL 中的路径部分。\n    "
     if is_local_path:
         clean_func = _clean_file_url_path
     else:
@@ -209,11 +192,7 @@ def _clean_url_path(path: str, is_local_path: bool) -> str:
 
 
 def _ensure_quoted_url(url: str) -> str:
-    """
-    Make sure a link is fully quoted.
-    For example, if ' ' occurs in the URL, it will be replaced with "%20",
-    and without double-quoting other characters.
-    """
+    "\n    确保链接被完整转义。\n    例如 URL 中出现 ' ' 时会被替换为 \"%20\"，\n    并且不会对其他字符做双重转义。\n    "
     # Split the URL into parts according to the general structure
     # `scheme://netloc/path?query#fragment`.
     result = urllib.parse.urlsplit(url)
@@ -228,10 +207,7 @@ def _ensure_quoted_url(url: str) -> str:
 
 
 def _absolute_link_url(base_url: str, url: str) -> str:
-    """
-    A faster implementation of urllib.parse.urljoin with a shortcut
-    for absolute http/https URLs.
-    """
+    "\n    urllib.parse.urljoin 的更快实现，对绝对 http/https URL\n    走快捷路径。\n    "
     if url.startswith(("https://", "http://")):
         return url
     else:
@@ -240,7 +216,7 @@ def _absolute_link_url(base_url: str, url: str) -> str:
 
 @functools.total_ordering
 class Link:
-    """Represents a parsed link from a Package Index's simple URL"""
+    "表示从包索引 simple URL 中解析出的链接"
 
     __slots__ = [
         "_parsed_url",
@@ -330,9 +306,7 @@ class Link:
         file_data: dict[str, Any],
         page_url: str,
     ) -> Link | None:
-        """
-        Convert an pypi json document from a simple repository page into a Link.
-        """
+        "\n        把 simple 仓库页面中的 pypi json 文档转换为 Link。\n        "
         file_url = file_data.get("url")
         if file_url is None:
             return None
@@ -388,9 +362,7 @@ class Link:
         page_url: str,
         base_url: str,
     ) -> Link | None:
-        """
-        Convert an anchor element's attributes in a simple repository page to a Link.
-        """
+        "\n        把 simple 仓库页面中锚点元素的属性转换为 Link。\n        "
         href = anchor_attribs.get("href")
         if not href:
             return None
@@ -420,7 +392,7 @@ class Link:
             else:
                 # Error - data is wrong. Treat as no hashes supplied.
                 logger.debug(
-                    "Index returned invalid data-dist-info-metadata value: %s",
+                    "索引返回了无效的 data-dist-info-metadata 值：%s",
                     metadata_info,
                 )
                 metadata_file_data = MetadataFile(None)
@@ -486,9 +458,7 @@ class Link:
 
     @property
     def netloc(self) -> str:
-        """
-        This can contain auth information.
-        """
+        "\n        其中可能包含认证信息。\n        "
         return self._parsed_url.netloc
 
     @property
@@ -537,7 +507,7 @@ class Link:
         return match.group(1)
 
     def metadata_link(self) -> Link | None:
-        """Return a link to the associated core metadata file (if any)."""
+        "返回指向关联核心元数据文件的链接（若存在）。"
         if self.metadata_file_data is None:
             return None
         metadata_url = f"{self.url_without_fragment}.metadata"
@@ -586,9 +556,7 @@ class Link:
         return bool(self._hashes)
 
     def is_hash_allowed(self, hashes: Hashes | None) -> bool:
-        """
-        Return True if the link has a hash and it is allowed by `hashes`.
-        """
+        "\n        若该链接带有哈希值且被 `hashes` 允许，则返回 True。\n        "
         if hashes is None:
             return False
         return any(hashes.is_hash_allowed(k, v) for k, v in self._hashes.items())
@@ -634,7 +602,7 @@ def _clean_link(link: Link) -> _CleanResult:
         netloc = "localhost"
     fragment = urllib.parse.parse_qs(parsed.fragment)
     if "egg" in fragment:
-        logger.debug("Ignoring egg= fragment in %s", link)
+        logger.debug("忽略 %s 中的 egg= 片段", link)
     try:
         # If there are multiple subdirectory values, use the first one.
         # This matches the behavior of Link.subdirectory_fragment.

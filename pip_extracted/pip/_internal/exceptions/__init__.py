@@ -30,6 +30,7 @@ from pip._vendor.rich.markup import escape
 from pip._vendor.rich.text import Text
 
 from pip._internal.exceptions._base import (
+    BlockedImportError,
     DiagnosticPipError,
     InstallationError,
     PipError,
@@ -81,6 +82,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     # base
+    "BlockedImportError",
     "DiagnosticPipError",
     "InstallationError",
     "PipError",
@@ -122,21 +124,16 @@ logger = logging.getLogger(__name__)
 
 
 class ConfigurationError(PipError):
-    """General exception in configuration"""
+    "配置相关的通用异常"
 
 
 class FailedToPrepareCandidate(InstallationError):
-    """Raised when we fail to prepare a candidate (i.e. fetch and generate metadata).
-
-    This is intentionally not a diagnostic error, since the output will be presented
-    above this error, when this occurs. This should instead present information to the
-    user.
-    """
+    "在准备候选（即抓取并生成元数据）失败时抛出。\n\n    这有意不作为一种诊断性错误，因为出现此错误时，输出会显示在\n    该错误之上。这里应改为向用户呈现信息。\n    "
 
     def __init__(
         self, *, package_name: str, requirement_chain: str, failed_step: str
     ) -> None:
-        super().__init__(f"Failed to build '{package_name}' when {failed_step.lower()}")
+        super().__init__(f"构建失败：'{package_name}' when {failed_step.lower()}")
         self.package_name = package_name
         self.requirement_chain = requirement_chain
         self.failed_step = failed_step
@@ -156,65 +153,55 @@ class NoneMetadataError(PipError):
         dist: BaseDistribution,
         metadata_name: str,
     ) -> None:
-        """
-        :param dist: A Distribution object.
-        :param metadata_name: The name of the metadata being accessed
-            (can be "METADATA" or "PKG-INFO").
-        """
+        "\n        :param dist: 一个 Distribution 对象。\n        :param metadata_name: 被访问的元数据名称\n            （可以是 \"METADATA\" 或 \"PKG-INFO\"）。\n        "
         self.dist = dist
         self.metadata_name = metadata_name
 
     def __str__(self) -> str:
         # Use `dist` in the error message because its stringification
         # includes more information, like the version and location.
-        return f"None {self.metadata_name} metadata found for distribution: {self.dist}"
+        return f"None {self.metadata_name} 元数据对应的分发包：{self.dist}"
 
 
 class UserInstallationInvalid(InstallationError):
-    """A --user install is requested on an environment without user site."""
+    "在未提供用户 site 的环境中请求了 --user 安装。"
 
     def __str__(self) -> str:
-        return "User base directory is not specified"
+        return "未指定用户基础目录"
 
 
 class InvalidSchemeCombination(InstallationError):
     def __str__(self) -> str:
         before = ", ".join(str(a) for a in self.args[:-1])
-        return f"Cannot set {before} and {self.args[-1]} together"
+        return f"无法设置 {before} and {self.args[-1]} together"
 
 
 class DistributionNotFound(InstallationError):
-    """Raised when a distribution cannot be found to satisfy a requirement"""
+    "在找不到满足某个依赖要求的分发包时抛出"
 
 
 class RequirementsFileParseError(InstallationError):
-    """Raised when a general error occurs parsing a requirements file line."""
+    "解析依赖要求文件某一行出现一般性错误时抛出。"
 
 
 class BestVersionAlreadyInstalled(PipError):
-    """Raised when the most up-to-date version of a package is already
-    installed."""
+    "当某个包的最新版本已经安装时抛出。"
 
 
 class BadCommand(PipError):
-    """Raised when virtualenv or a command is not found"""
+    "当找不到 virtualenv 或某个命令时抛出"
 
 
 class CommandError(PipError):
-    """Raised when there is an error in command-line arguments"""
+    "命令行参数有误时抛出"
 
 
 class PreviousBuildDirError(PipError):
-    """Raised when there's a previous conflicting build directory"""
+    "存在此前冲突的构建目录时抛出"
 
 
 class MetadataInconsistent(InstallationError):
-    """Built metadata contains inconsistent information.
-
-    This is raised when the metadata contains values (e.g. name and version)
-    that do not match the information previously obtained from sdist filename,
-    user-supplied ``#egg=`` value, or an install requirement name.
-    """
+    "已构建的元数据包含不一致的信息。\n\n    当元数据中的取值（例如名称与版本）与此前从 sdist 文件名、\n    用户提供的 ``#egg=`` 值或安装依赖要求名称中获得的信息不一致时抛出。\n    "
 
     def __init__(
         self, ireq: InstallRequirement, field: str, f_val: str, m_val: str
@@ -226,8 +213,7 @@ class MetadataInconsistent(InstallationError):
 
     def __str__(self) -> str:
         return (
-            f"Requested {self.ireq} has inconsistent {self.field}: "
-            f"expected {self.f_val!r}, but metadata has {self.m_val!r}"
+            f"Requested {self.ireq} 的以下信息不一致：{self.field}：期望为 {self.f_val!r}，但元数据中为 {self.m_val!r}"
         )
 
 
@@ -242,21 +228,19 @@ class SidecarMetadataInconsistent(MetadataInconsistent):
 
     def __str__(self) -> str:
         return (
-            f"Requested {self.ireq} has inconsistent {self.field} between "
-            f"its PEP 658 .metadata file and the wheel's METADATA: "
-            f"sidecar has {self.f_val!r}, wheel has {self.m_val!r}"
+            f"Requested {self.ireq} 的以下信息不一致：{self.field} 在其 PEP 658 .metadata 文件与 wheel 的 METADATA 之间不一致：伴随文件中为 {self.f_val!r}，wheel 中为 {self.m_val!r}"
         )
 
 
 class MetadataInvalid(InstallationError):
-    """Metadata is invalid."""
+    "元数据无效。"
 
     def __init__(self, ireq: InstallRequirement, error: str) -> None:
         self.ireq = ireq
         self.error = error
 
     def __str__(self) -> str:
-        return f"Requested {self.ireq} has invalid metadata: {self.error}"
+        return f"Requested {self.ireq} 的元数据无效：{self.error}"
 
 
 class MetadataGenerationFailed(DiagnosticPipError, InstallationError):
@@ -268,27 +252,26 @@ class MetadataGenerationFailed(DiagnosticPipError, InstallationError):
         package_details: str,
     ) -> None:
         super().__init__(
-            message="Encountered error while generating package metadata.",
+            message="生成包元数据时遇到错误。",
             context=escape(package_details),
-            hint_stmt="See above for details.",
-            note_stmt="This is an issue with the package mentioned above, not pip.",
+            hint_stmt="详情见上方。",
+            note_stmt="这是上述包本身的问题，而不是 pip 的问题。",
         )
 
     def __str__(self) -> str:
-        return "metadata generation failed"
+        return "元数据生成失败"
 
 
 class UnsupportedPythonVersion(InstallationError):
-    """Unsupported python version according to Requires-Python package
-    metadata."""
+    "根据包的 Requires-Python 元数据，当前 Python 版本不受支持。"
 
 
 class ConfigurationFileCouldNotBeLoaded(ConfigurationError):
-    """When there are errors while loading a configuration file"""
+    "加载配置文件时出现错误"
 
     def __init__(
         self,
-        reason: str = "could not be loaded",
+        reason: str = "无法加载",
         fname: str | None = None,
         error: configparser.Error | None = None,
     ) -> None:
@@ -303,14 +286,10 @@ class ConfigurationFileCouldNotBeLoaded(ConfigurationError):
         else:
             assert self.error is not None
             message_part = f".\n{self.error}\n"
-        return f"Configuration file {self.reason}{message_part}"
+        return f"配置文件 {self.reason}{message_part}"
 
 
-_DEFAULT_EXTERNALLY_MANAGED_ERROR = f"""\
-The Python environment under {sys.prefix} is managed externally, and may not be
-manipulated by the user. Please use specific tooling from the distributor of
-the Python installation to interact with this environment instead.
-"""
+_DEFAULT_EXTERNALLY_MANAGED_ERROR = f"以下路径下的 Python 环境{sys.prefix} 由外部管理，用户不得自行修改。请改用该 Python 安装的提供方\n提供的专用工具来操作此环境。\n"
 
 
 class ExternallyManagedEnvironment(DiagnosticPipError):
@@ -331,15 +310,12 @@ class ExternallyManagedEnvironment(DiagnosticPipError):
         else:
             context = Text(error)
         super().__init__(
-            message="This environment is externally managed",
+            message="该环境由外部管理",
             context=context,
             note_stmt=(
-                "If you believe this is a mistake, please contact your "
-                "Python installation or OS distribution provider. "
-                "You can override this, at the risk of breaking your Python "
-                "installation or OS, by passing --break-system-packages."
+                "如果你认为这是一个错误，请联系你的 Python 安装提供方或操作系统发行方。你也可以承担破坏 Python 安装或操作系统的风险，通过传入 --break-system-packages 覆盖此限制。"
             ),
-            hint_stmt=Text("See PEP 668 for the detailed specification."),
+            hint_stmt=Text("详细规范见 PEP 668。"),
         )
 
     @staticmethod
@@ -382,7 +358,7 @@ class ExternallyManagedEnvironment(DiagnosticPipError):
             from pip._internal.utils._log import VERBOSE
 
             exc_info = logger.isEnabledFor(VERBOSE)
-            logger.warning("Failed to read %s", config, exc_info=exc_info)
+            logger.warning("读取 %s 失败", config, exc_info=exc_info)
         return cls(None)
 
 
@@ -404,33 +380,30 @@ class InvalidInstalledPackage(DiagnosticPipError):
 
         super().__init__(
             message=Text(
-                f"Cannot process installed package {dist} "
+                f"无法处理已安装的包 {dist} "
                 + (f"in {installed_location!r} " if installed_location else "")
-                + f"because it has an invalid {invalid_type}:\n{invalid_exc.args[0]}"
+                + f"，因为其 {invalid_type}:\n{invalid_exc.args[0]}"
             ),
             context=(
-                "Starting with pip 24.1, packages with invalid "
-                f"{invalid_type}s can not be processed."
+                f"从 pip 24.1 起，带有无效 {invalid_type} 的包无法被处理。"
             ),
-            hint_stmt="To proceed this package must be uninstalled.",
+            hint_stmt="要继续操作，必须先卸载该包。",
         )
 
 
 class ResolutionTooDeepError(DiagnosticPipError):
-    """Raised when the dependency resolver exceeds the maximum recursion depth."""
+    "依赖解析器超过最大递归深度时抛出。"
 
     reference = "resolution-too-deep"
 
     def __init__(self) -> None:
         super().__init__(
-            message="Dependency resolution exceeded maximum depth",
+            message="依赖解析超过最大深度",
             context=(
-                "Pip cannot resolve the current dependencies as the dependency graph "
-                "is too complex for pip to solve efficiently."
+                "依赖图对 pip 而言过于复杂，无法高效求解，因此 pip 无法解析当前依赖。"
             ),
             hint_stmt=(
-                "Try adding lower bounds to constrain your dependencies, "
-                "for example: 'package>=2.0.0' instead of just 'package'. "
+                "可以尝试加入下界来约束依赖，例如用 'package>=2.0.0' 代替只写 'package'。"
             ),
             link="https://pip.pypa.io/en/stable/topics/dependency-resolution/#handling-resolution-too-deep-errors",
         )
@@ -442,8 +415,7 @@ class InstallWheelBuildError(DiagnosticPipError):
     def __init__(self, failed: list[InstallRequirement]) -> None:
         super().__init__(
             message=(
-                "Failed to build installable wheels for some "
-                "pyproject.toml based projects"
+                "为某些基于 pyproject.toml 的项目构建可安装的 wheel 失败"
             ),
             context=", ".join(r.name for r in failed),  # type: ignore
             hint_stmt=None,
@@ -457,17 +429,16 @@ class InvalidEggFragment(DiagnosticPipError):
         hint = ""
         if ">" in fragment or "=" in fragment or "<" in fragment:
             hint = (
-                "Version specifiers are silently ignored for URL references. "
-                "Remove them. "
+                "对 URL 引用，版本说明符会被静默忽略。请移除它们。"
             )
         if "[" in fragment and "]" in fragment:
-            hint += "Try using the Direct URL requirement syntax: 'name[extra] @ URL'"
+            hint += "可以尝试使用直接 URL 依赖要求语法：'name[extra] @ URL'"
 
         if not hint:
-            hint = "Egg fragments can only be a valid project name."
+            hint = "egg 片段只能是有效的项目名。"
 
         super().__init__(
-            message=f"The '{escape(fragment)}' egg fragment is invalid",
+            message=f"The '{escape(fragment)}' 的 egg 片段无效",
             context=f"from '{escape(str(link))}'",
             hint_stmt=escape(hint),
         )

@@ -1,4 +1,4 @@
-"""Metadata generation logic for source distributions."""
+"源码分发的元数据生成逻辑。"
 
 import os
 
@@ -16,10 +16,7 @@ from pip._internal.utils.temp_dir import TempDirectory
 def generate_metadata(
     build_env: BuildEnvironment, backend: BuildBackendHookCaller, details: str
 ) -> str:
-    """Generate metadata using mechanisms described in PEP 517.
-
-    Returns the generated metadata directory.
-    """
+    "按 PEP 517 描述的机制生成元数据。\n\n    返回生成的元数据目录。\n    "
     metadata_tmpdir = TempDirectory(kind="modern-metadata", globally_managed=True)
 
     metadata_dir = metadata_tmpdir.path

@@ -75,7 +75,7 @@ class SelfCheckState:
         return sys.prefix
 
     def get(self, current_time: datetime.datetime) -> str | None:
-        """Check if we have a not-outdated version loaded already."""
+        "检查是否已加载非过时的版本。"
         if not self._state:
             return None
 
@@ -142,8 +142,7 @@ class UpgradePrompt:
         lines = [
             Text(),
             Text.from_markup(
-                f"{notice} A new release of pip is available: "
-                f"[red]{self.old}[reset] -> [green]{self.new}[reset]"
+                f"{notice} pip 有新版本可用：[red]{self.old}[reset] -> [green]{self.new}[reset]"
             ),
         ]
         if self.show_upgrade_hint:
@@ -154,8 +153,7 @@ class UpgradePrompt:
 
             lines.append(
                 Text.from_markup(
-                    f"{notice} To update, run: "
-                    f"[green]{escape(pip_cmd)} install --upgrade pip"
+                    f"{notice} 要更新，请运行：[green]{escape(pip_cmd)} install --upgrade pip"
                 )
             )
         return Group(*lines)
@@ -196,9 +194,9 @@ def _compute_upgrade_prompt(
     show_upgrade_hint: bool = True,
 ) -> UpgradePrompt | None:
     remote_version = parse_version(remote_version_str)
-    logger.debug("Remote version of pip: %s", remote_version)
-    logger.debug("Local version of pip:  %s", local_version)
-    logger.debug("Was pip installed by pip? %s", installed_by_pip)
+    logger.debug("pip 的远程版本：%s", remote_version)
+    logger.debug("pip 的本地版本：%s", local_version)
+    logger.debug("pip 是否由 pip 安装？%s", installed_by_pip)
 
     if not installed_by_pip:
         return None  # Only suggest upgrade if pip is installed by pip.
@@ -252,7 +250,7 @@ def pip_self_version_check_fetch(
     if remote_version_str is None:
         remote_version_str = _get_current_remote_pip_version(session, options)
         if remote_version_str is None:
-            logger.debug("No remote pip version found")
+            logger.debug("未找到远程 pip 版本")
             return None
         state.set(remote_version_str, current_time)
 
@@ -265,6 +263,6 @@ def pip_self_version_check_fetch(
 
 
 def pip_self_version_check_emit(upgrade_prompt: UpgradePrompt | None) -> None:
-    """Emit the upgrade prompt captured by :func:`pip_self_version_check_fetch`."""
+    "输出由 :func:`pip_self_version_check_fetch` 捕获的升级提示。"
     if upgrade_prompt is not None:
         logger.warning("%s", upgrade_prompt, extra={"rich": True})

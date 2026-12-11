@@ -39,7 +39,7 @@ class Mercurial(VersionControl):
     ) -> None:
         rev_display = rev_options.to_display()
         logger.info(
-            "Cloning hg %s%s to %s",
+            "正在克隆 hg %s%s 到 %s",
             url,
             rev_display,
             display_path(dest),
@@ -78,7 +78,7 @@ class Mercurial(VersionControl):
             with open(repo_config, "w") as config_file:
                 config.write(config_file)
         except (OSError, configparser.NoSectionError) as exc:
-            logger.warning("Could not switch Mercurial repository to %s: %s", url, exc)
+            logger.warning("无法把 Mercurial 仓库切换到 %s：%s", url, exc)
         else:
             cmd_args = make_command("update", *extra_flags, rev_options.to_args())
             self.run_command(cmd_args, cwd=dest)
@@ -113,9 +113,7 @@ class Mercurial(VersionControl):
 
     @classmethod
     def get_revision(cls, location: str) -> str:
-        """
-        Return the repository-local changeset revision number, as an integer.
-        """
+        "\n        以整数形式返回仓库本地的变更集修订号。\n        "
         current_revision = cls.run_command(
             ["parents", "--template={rev}"],
             show_stdout=False,
@@ -126,10 +124,7 @@ class Mercurial(VersionControl):
 
     @classmethod
     def get_requirement_revision(cls, location: str) -> str:
-        """
-        Return the changeset identification hash, as a 40-character
-        hexadecimal string
-        """
+        "\n        以 40 个字符的十六进制字符串返回变更集标识哈希\n        "
         current_rev_hash = cls.run_command(
             ["parents", "--template={node}"],
             show_stdout=False,
@@ -140,15 +135,12 @@ class Mercurial(VersionControl):
 
     @classmethod
     def is_commit_id_equal(cls, dest: str, name: str | None) -> bool:
-        """Always assume the versions don't match"""
+        "始终假定版本不匹配"
         return False
 
     @classmethod
     def get_subdirectory(cls, location: str) -> str | None:
-        """
-        Return the path to Python project root, relative to the repo root.
-        Return None if the project root is in the repo root.
-        """
+        "\n        返回相对于仓库根目录的 Python 项目根路径。\n        若项目根目录就是仓库根目录，则返回 None。\n        "
         # find the repo root
         repo_root = cls.run_command(
             ["root"], show_stdout=False, stdout_only=True, cwd=location
@@ -173,8 +165,7 @@ class Mercurial(VersionControl):
             )
         except BadCommand:
             logger.debug(
-                "could not determine if %s is under hg control "
-                "because hg is not available",
+                "由于 hg 不可用，无法判断 %s 是否处于 hg 管理之下",
                 location,
             )
             return None

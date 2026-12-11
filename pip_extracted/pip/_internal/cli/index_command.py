@@ -1,10 +1,4 @@
-"""
-Contains command classes which may interact with an index / the network.
-
-Unlike its sister module, req_command, this module still uses lazy imports
-so commands which don't always hit the network (e.g. list w/o --outdated or
---uptodate) don't need waste time importing PipSession and friends.
-"""
+"\n包含可能与索引 / 网络交互的命令类。\n\n与它的姊妹模块 req_command 不同，本模块仍使用惰性导入，\n因此那些并不总是访问网络的命令（例如不带 --outdated 或 --uptodate 的 list）\n无需浪费时间导入 PipSession 等模块。\n"
 
 from __future__ import annotations
 
@@ -37,13 +31,13 @@ def _create_truststore_ssl_context() -> SSLContext | None:
     try:
         import ssl
     except ImportError:
-        logger.warning("Disabling truststore since ssl support is missing")
+        logger.warning("由于缺少 ssl 支持，已禁用 truststore")
         return None
 
     try:
         from pip._vendor import truststore
     except ImportError:
-        logger.warning("Disabling truststore because platform isn't supported")
+        logger.warning("由于当前平台不受支持，已禁用 truststore")
         return None
 
     ctx = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
@@ -52,9 +46,7 @@ def _create_truststore_ssl_context() -> SSLContext | None:
 
 
 class SessionCommandMixin(CommandContextMixIn):
-    """
-    A class mixin for command classes needing _build_session().
-    """
+    "\n    为需要 _build_session() 的命令类提供的方法混入。\n    "
 
     def __init__(self) -> None:
         super().__init__()
@@ -62,7 +54,7 @@ class SessionCommandMixin(CommandContextMixIn):
 
     @classmethod
     def _get_index_urls(cls, options: Values) -> list[str] | None:
-        """Return a list of index urls from user-provided options."""
+        "从用户提供的选项返回索引 URL 列表。"
         index_urls = []
         if not getattr(options, "no_index", False):
             url = getattr(options, "index_url", None)
@@ -75,7 +67,7 @@ class SessionCommandMixin(CommandContextMixIn):
         return index_urls or None
 
     def get_default_session(self, options: Values) -> PipSession:
-        """Get a default-managed session."""
+        "获取一个由默认配置管理的会话。"
         if self._session is None:
             self._session = self.enter_context(self._build_session(options))
             # there's no type annotation on requests.Session, so it's
@@ -100,6 +92,13 @@ class SessionCommandMixin(CommandContextMixIn):
         else:
             ssl_context = None
 
+        has_custom_ca = bool(options.cert)
+        if options.proxy is None and not options.no_proxy_env:
+            # Requests reads CA bundle environment variables only with trust_env.
+            has_custom_ca = has_custom_ca or bool(
+                os.environ.get("REQUESTS_CA_BUNDLE") or os.environ.get("CURL_CA_BUNDLE")
+            )
+
         session = PipSession(
             cache=os.path.join(cache_dir, "http-v2") if cache_dir else None,
             retries=retries if retries is not None else options.retries,
@@ -107,6 +106,7 @@ class SessionCommandMixin(CommandContextMixIn):
             trusted_hosts=options.trusted_hosts,
             index_urls=self._get_index_urls(options),
             ssl_context=ssl_context,
+            use_ssl_context_for_proxy=not has_custom_ca,
             refresh_package=getattr(options, "refresh_package", set()),
         )
 
@@ -157,18 +157,12 @@ def _pip_self_version_check_emit(upgrade_prompt: UpgradePrompt | None) -> None:
 
 
 class IndexGroupCommand(Command, SessionCommandMixin):
-    """
-    Abstract base class for commands with the index_group options.
-
-    This also corresponds to the commands that permit the pip version check.
-    """
+    "\n    带有 index_group 选项的命令的抽象基类。\n\n    这同时也是允许进行 pip 版本检查的那些命令。\n    "
 
     def should_exclude_prerelease(
         self, options: Values, package_name: NormalizedName
     ) -> bool:
-        """
-        Determine if pre-releases should be excluded for a package.
-        """
+        "\n        判断某个包是否应排除预发布版。\n        "
         # Check per-package release control settings
         if options.release_control:
             allow_prereleases = options.release_control.allows_prereleases(package_name)
@@ -182,11 +176,7 @@ class IndexGroupCommand(Command, SessionCommandMixin):
 
     @contextlib.contextmanager
     def pip_version_check(self, options: Values, args: list[str]) -> Iterator[None]:
-        """
-        Do the pip version check if not disabled.
-
-        This overrides the default behavior of not doing the check.
-        """
+        "\n        若未禁用，则执行 pip 版本检查。\n\n        此方法覆盖默认的不检查行为。\n        "
         # Make sure the index_group options are present.
         assert hasattr(options, "no_index")
 
@@ -204,8 +194,8 @@ class IndexGroupCommand(Command, SessionCommandMixin):
             with session:
                 upgrade_prompt = _pip_self_version_check_fetch(session, options)
         except Exception:
-            logger.warning("There was an error checking the latest version of pip.")
-            logger.debug("See below for error", exc_info=True)
+            logger.warning("检查 pip 最新版本时出错。")
+            logger.debug("错误详情见下方", exc_info=True)
 
         try:
             yield
@@ -213,5 +203,5 @@ class IndexGroupCommand(Command, SessionCommandMixin):
             try:
                 _pip_self_version_check_emit(upgrade_prompt)
             except Exception:
-                logger.warning("There was an error checking the latest version of pip.")
-                logger.debug("See below for error", exc_info=True)
+                logger.warning("检查 pip 最新版本时出错。")
+                logger.debug("错误详情见下方", exc_info=True)

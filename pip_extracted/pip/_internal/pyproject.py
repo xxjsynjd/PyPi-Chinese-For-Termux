@@ -55,8 +55,7 @@ def load_pyproject_toml(
 
     if not has_pyproject and not has_setup:
         raise InstallationError(
-            f"{req_name} does not appear to be a Python project: "
-            f"neither 'setup.py' nor 'pyproject.toml' found."
+            f"{req_name} 似乎不是 Python 项目：既未找到 'setup.py'，也未找到 'pyproject.toml'。"
         )
 
     if has_pyproject:
@@ -89,7 +88,7 @@ def load_pyproject_toml(
     if not _is_list_of_str(requires):
         raise InvalidPyProjectBuildRequires(
             package=req_name,
-            reason="It is not a list of strings.",
+            reason="它不是字符串列表。",
         )
 
     # Each requirement must be valid as per PEP 508
@@ -99,7 +98,7 @@ def load_pyproject_toml(
         except InvalidRequirement as error:
             raise InvalidPyProjectBuildRequires(
                 package=req_name,
-                reason=f"It contains an invalid requirement: {requirement!r}",
+                reason=f"其中包含无效的依赖要求：{requirement!r}",
             ) from error
 
     backend = build_system.get("build-backend")

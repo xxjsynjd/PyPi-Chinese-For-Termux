@@ -13,7 +13,7 @@ class BadMetadata(ValueError):
         self.reason = reason
 
     def __str__(self) -> str:
-        return f"Bad metadata in {self.dist} ({self.reason})"
+        return f"元数据有误：{self.dist} ({self.reason})"
 
 
 class BasePath(Protocol):
@@ -51,10 +51,7 @@ def get_info_location(d: importlib.metadata.Distribution) -> BasePath | None:
 def parse_name_and_version_from_info_directory(
     dist: importlib.metadata.Distribution,
 ) -> tuple[str | None, str | None]:
-    """Get a name and version from the metadata directory name.
-
-    This is much faster than reading distribution metadata.
-    """
+    "从元数据目录名中获取名称与版本。\n\n    这比读取分发元数据快得多。\n    "
     info_location = get_info_location(dist)
     if info_location is None:
         return None, None
@@ -73,15 +70,11 @@ def parse_name_and_version_from_info_directory(
 
 
 def get_dist_canonical_name(dist: importlib.metadata.Distribution) -> NormalizedName:
-    """Get the distribution's normalized name.
-
-    The ``name`` attribute is only available in Python 3.10 or later. We are
-    targeting exactly that, but Mypy does not know this.
-    """
+    "获取分发的规范化名称。\n\n    ``name`` 属性仅在 Python 3.10 及以后可用。我们正是以该版本为目标，\n    但 Mypy 并不知道这一点。\n    "
     if name := parse_name_and_version_from_info_directory(dist)[0]:
         return canonicalize_name(name)
 
     name = cast(Any, dist).name
     if not isinstance(name, str):
-        raise BadMetadata(dist, reason="invalid metadata entry 'name'")
+        raise BadMetadata(dist, reason="无效的元数据条目 'name'")
     return canonicalize_name(name)

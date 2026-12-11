@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import functools
 import logging
 
@@ -35,10 +36,17 @@ def check_requires_python(
 
 @functools.lru_cache(maxsize=10000)
 def get_requirement(req_string: str) -> Requirement:
-    """Construct a packaging.Requirement object with caching"""
+    "带缓存地构造 packaging.Requirement 对象"
     # Parsing requirement strings is expensive, and is also expected to happen
     # with a low diversity of different arguments (at least relative the number
     # constructed). This method adds a cache to requirement object creation to
     # minimize repeated parsing of the same string to construct equivalent
     # Requirement objects.
     return Requirement(req_string)
+
+
+def requirement_without_marker(req: Requirement) -> Requirement:
+    "返回移除了环境标记的 ``req`` 副本。\n\n    用于错误消息。原对象保持不变，这点很重要，因为\n    ``get_requirement`` 会缓存并共享实例。\n    "
+    stripped = copy.copy(req)
+    stripped.marker = None
+    return stripped

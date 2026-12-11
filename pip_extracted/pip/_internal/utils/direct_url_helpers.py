@@ -7,7 +7,7 @@ from pip._internal.vcs import vcs
 
 
 def direct_url_as_pep440_direct_reference(direct_url: DirectUrl, name: str) -> str:
-    """Convert a DirectUrl to a pip requirement string."""
+    "把 DirectUrl 转换为 pip 依赖要求字符串。"
     direct_url.validate()  # if invalid, this is a pip bug
     requirement = name + " @ "
     fragments = []

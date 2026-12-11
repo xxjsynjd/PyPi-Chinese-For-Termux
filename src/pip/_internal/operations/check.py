@@ -1,4 +1,4 @@
-"""Validation of dependencies of packages"""
+"包依赖关系的校验"
 
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ ConflictDetails = tuple[PackageSet, CheckResult]
 
 
 def create_package_set_from_installed() -> tuple[PackageSet, bool]:
-    """Converts a list of distributions into a PackageSet."""
+    "把一组分发转换为 PackageSet。"
     package_set = {}
     problems = False
     env = get_default_environment()
@@ -52,7 +52,7 @@ def create_package_set_from_installed() -> tuple[PackageSet, bool]:
             package_set[name] = PackageDetails(dist.version, dependencies)
         except (OSError, ValueError) as e:
             # Don't crash on unreadable or broken metadata.
-            logger.warning("Error parsing dependencies of %s: %s", name, e)
+            logger.warning("解析 %s 的依赖时出错：%s", name, e)
             problems = True
     return package_set, problems
 
@@ -60,11 +60,7 @@ def create_package_set_from_installed() -> tuple[PackageSet, bool]:
 def check_package_set(
     package_set: PackageSet, should_ignore: Callable[[str], bool] | None = None
 ) -> CheckResult:
-    """Check if a package set is consistent
-
-    If should_ignore is passed, it should be a callable that takes a
-    package name and returns a boolean.
-    """
+    "检查某个包集合是否一致\n\n    若传入 should_ignore，它应是一个可调用对象，接受\n    包名并返回布尔值。\n    "
 
     missing = {}
     conflicting = {}
@@ -103,9 +99,7 @@ def check_package_set(
 
 
 def check_install_conflicts(to_install: list[InstallRequirement]) -> ConflictDetails:
-    """For checking if the dependency graph would be consistent after \
-    installing given requirements
-    """
+    "用于检查在安装给定依赖要求之后依赖图是否仍然一致    "
     # Start from the current state
     package_set, _ = create_package_set_from_installed()
     # Install packages
@@ -141,7 +135,7 @@ def check_unsupported(
 def _simulate_installation_of(
     to_install: list[InstallRequirement], package_set: PackageSet
 ) -> set[NormalizedName]:
-    """Computes the version of packages after installing to_install."""
+    "计算出安装 to_install 之后各包的版本。"
     # Keep track of packages that were installed
     installed = set()
 

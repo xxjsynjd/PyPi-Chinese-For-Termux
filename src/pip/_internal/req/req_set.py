@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 
 class RequirementSet:
     def __init__(self, check_supported_wheels: bool = True) -> None:
-        """Create a RequirementSet."""
+        "创建一个 RequirementSet。"
 
         self.requirements: dict[str, InstallRequirement] = OrderedDict()
         self.check_supported_wheels = check_supported_wheels
@@ -30,7 +30,7 @@ class RequirementSet:
             key=lambda req: canonicalize_name(req.name or ""),
         )
 
-        format_string = "<{classname} object; {count} requirement(s): {reqs}>"
+        format_string = "<{classname} 对象；{count} 个依赖要求：{reqs}>"
         return format_string.format(
             classname=self.__class__.__name__,
             count=len(requirements),
@@ -61,7 +61,7 @@ class RequirementSet:
         if project_name in self.requirements:
             return self.requirements[project_name]
 
-        raise KeyError(f"No project with the name {name!r}")
+        raise KeyError(f"没有名称如下的项目：{name!r}")
 
     @property
     def all_requirements(self) -> list[InstallRequirement]:
@@ -69,11 +69,7 @@ class RequirementSet:
 
     @property
     def requirements_to_install(self) -> list[InstallRequirement]:
-        """Return the list of requirements that need to be installed.
-
-        TODO remove this property together with the legacy resolver, since the new
-             resolver only returns requirements that need to be installed.
-        """
+        "返回需要安装的依赖要求列表。\n\n        TODO 与旧版解析器一起移除此属性，因为新解析器\n             只返回需要安装的依赖要求。\n        "
         return [
             install_req
             for install_req in self.all_requirements

@@ -30,15 +30,15 @@ PageValidator = Callable[[Link], bool]
 class LinkSource:
     @property
     def link(self) -> Link | None:
-        """Returns the underlying link, if there's one."""
+        "若存在底层链接则返回它。"
         raise NotImplementedError()
 
     def page_candidates(self) -> FoundCandidates:
-        """Candidates found by parsing an archive listing HTML file."""
+        "通过解析归档文件列表 HTML 页面找到的候选。"
         raise NotImplementedError()
 
     def file_links(self) -> FoundLinks:
-        """Links found by specifying archives directly."""
+        "通过直接指定归档文件找到的链接。"
         raise NotImplementedError()
 
 
@@ -47,7 +47,7 @@ def _is_html_file(file_url: str) -> bool:
 
 
 class _FlatDirectoryToUrls:
-    """Scans directory and caches results"""
+    "扫描目录并缓存结果"
 
     def __init__(self, path: str) -> None:
         self._path = path
@@ -56,9 +56,7 @@ class _FlatDirectoryToUrls:
         self._scanned_directory = False
 
     def _scan_directory(self) -> None:
-        """Scans directory once and populates both page_candidates
-        and project_name_to_urls at the same time
-        """
+        "只扫描一次目录，同时填充 page_candidates\n        与 project_name_to_urls\n        "
         for entry in os.scandir(self._path):
             url = path_to_url(entry.path)
             if _is_html_file(url):
@@ -94,13 +92,7 @@ class _FlatDirectoryToUrls:
 
 
 class _FlatDirectorySource(LinkSource):
-    """Link source specified by ``--find-links=<path-to-dir>``.
-
-    This looks the content of the directory, and returns:
-
-    * ``page_candidates``: Links listed on each HTML file in the directory.
-    * ``file_candidates``: Archives in the directory.
-    """
+    "由 ``--find-links=<目录路径>`` 指定的链接来源。\n\n    它会查看该目录内容并返回：\n\n    * ``page_candidates``：目录中每个 HTML 文件上列出的链接。\n    * ``file_candidates``：目录中的归档文件。\n    "
 
     _paths_to_urls: dict[str, _FlatDirectoryToUrls] = {}
 
@@ -167,13 +159,7 @@ class _LocalFileSource(LinkSource):
 
 
 class _RemoteFileSource(LinkSource):
-    """``--find-links=<url>`` or ``--[extra-]index-url=<url>``.
-
-    This returns:
-
-    * ``page_candidates``: Links listed on an HTML file.
-    * ``file_candidates``: The non-HTML file.
-    """
+    "``--find-links=<url>`` 或 ``--[extra-]index-url=<url>``。\n\n    它会返回：\n\n    * ``page_candidates``：某个 HTML 文件上列出的链接。\n    * ``file_candidates``：非 HTML 文件。\n    "
 
     def __init__(
         self,
@@ -199,11 +185,7 @@ class _RemoteFileSource(LinkSource):
 
 
 class _IndexDirectorySource(LinkSource):
-    """``--[extra-]index-url=<path-to-directory>``.
-
-    This is treated like a remote URL; ``candidates_from_page`` contains logic
-    for this by appending ``index.html`` to the link.
-    """
+    "``--[extra-]index-url=<目录路径>``。\n\n    这会被当作远程 URL 处理；``candidates_from_page`` 通过给链接追加\n    ``index.html`` 来实现相应逻辑。\n    "
 
     def __init__(
         self,
@@ -246,8 +228,7 @@ def build_source(
 
     if url is None:
         msg = (
-            "Location '%s' is ignored: "
-            "it is either a non-existing path or lacks a specific scheme."
+            "位置 '%s' 已被忽略：它要么是不存在的路径，要么缺少明确的方案。"
         )
         logger.warning(msg, location)
         return (None, None)
@@ -280,7 +261,7 @@ def build_source(
         )
         return (url, source)
     logger.warning(
-        "Location '%s' is ignored: it is neither a file nor a directory.",
+        "位置 '%s' 已被忽略：它既不是文件也不是目录。",
         location,
     )
     return (url, None)

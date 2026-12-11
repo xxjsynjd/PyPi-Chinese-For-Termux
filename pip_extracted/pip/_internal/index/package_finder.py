@@ -1,4 +1,4 @@
-"""Routines related to PyPI, indexes"""
+"与 PyPI、索引相关的例程"
 
 from __future__ import annotations
 
@@ -79,7 +79,7 @@ def _check_link_requires_python(
         )
     except specifiers.InvalidSpecifier:
         logger.debug(
-            "Ignoring invalid Requires-Python (%r) for link: %s",
+            "忽略链接的无效 Requires-Python（%r）：%s",
             link.requires_python,
             link,
         )
@@ -88,7 +88,7 @@ def _check_link_requires_python(
             version = ".".join(map(str, version_info))
             if not ignore_requires_python:
                 logger.verbose(
-                    "Link requires a different Python (%s not in: %r): %s",
+                    "链接要求另一个 Python 版本（%s 不在：%r 中）：%s",
                     version,
                     link.requires_python,
                     link,
@@ -96,7 +96,7 @@ def _check_link_requires_python(
                 return False
 
             logger.debug(
-                "Ignoring failed Requires-Python check (%s not in: %r) for link: %s",
+                "忽略链接未通过的 Requires-Python 检查（%s 不在：%r 中）：%s",
                 version,
                 link.requires_python,
                 link,
@@ -118,9 +118,7 @@ class LinkType(enum.Enum):
 
 
 class LinkEvaluator:
-    """
-    Responsible for evaluating links for a particular project.
-    """
+    "\n    负责评估某个项目的链接。\n    "
 
     _py_version_re = re.compile(r"-py([123]\.?[0-9]?)$")
 
@@ -179,8 +177,8 @@ class LinkEvaluator:
         """
         version = None
         if link.is_yanked and not self._allow_yanked:
-            reason = link.yanked_reason or "<none given>"
-            return (LinkType.yanked, f"yanked for reason: {reason}")
+            reason = link.yanked_reason or "<未给出>"
+            return (LinkType.yanked, f"撤回（yank）原因：{reason}")
 
         if link.egg_fragment:
             egg_info = link.egg_fragment
@@ -188,14 +186,14 @@ class LinkEvaluator:
         else:
             egg_info, ext = link.splitext()
             if not ext:
-                return (LinkType.format_unsupported, "not a file")
+                return (LinkType.format_unsupported, "不是文件")
             if ext not in SUPPORTED_EXTENSIONS:
                 return (
                     LinkType.format_unsupported,
-                    f"unsupported archive format: {ext}",
+                    f"不支持的归档格式：{ext}",
                 )
             if "binary" not in self._formats and ext == WHEEL_EXTENSION:
-                reason = f"No binaries permitted for {self.project_name}"
+                reason = f"不允许使用二进制包：{self.project_name}"
                 return (LinkType.format_unsupported, reason)
             if "macosx10" in link.path and ext == ".zip":
                 return (LinkType.format_unsupported, "macosx10 one")
@@ -205,10 +203,10 @@ class LinkEvaluator:
                 except InvalidWheelFilename:
                     return (
                         LinkType.format_invalid,
-                        "invalid wheel filename",
+                        "无效的 wheel 文件名",
                     )
                 if wheel.name != self._canonical_name:
-                    reason = f"wrong project name (not {self.project_name})"
+                    reason = f"项目名不正确（不是 {self.project_name})"
                     return (LinkType.different_project, reason)
 
                 supported_tags = self._target_python.get_unsorted_tags()
@@ -217,8 +215,7 @@ class LinkEvaluator:
                     # simplify troubleshooting compatibility issues.
                     file_tags = ", ".join(wheel.get_formatted_file_tags())
                     reason = (
-                        f"none of the wheel's tags ({file_tags}) are compatible "
-                        f"(run pip debug --verbose to show compatible tags)"
+                        f"该 wheel 的标签（{file_tags}）均不兼容（运行 pip debug --verbose 可查看兼容标签）"
                     )
                     return (LinkType.platform_mismatch, reason)
 
@@ -236,18 +233,17 @@ class LinkEvaluator:
 
                 return (
                     LinkType.upload_time_missing,
-                    f"{index_info} does not provide upload-time metadata.",
+                    f"{index_info} 未提供上传时间元数据。",
                 )
             elif link.upload_time >= self._uploaded_prior_to:
                 return (
                     LinkType.upload_too_late,
-                    f"Upload time {link.upload_time} not "
-                    f"prior to {self._uploaded_prior_to}",
+                    f"上传时间 {link.upload_time} 不早于 {self._uploaded_prior_to}",
                 )
 
         # This should be up by the self.ok_binary check, but see issue 2700.
         if "source" not in self._formats and ext != WHEEL_EXTENSION:
-            reason = f"No sources permitted for {self.project_name}"
+            reason = f"不允许使用源码包：{self.project_name}"
             return (LinkType.format_unsupported, reason)
 
         if not version:
@@ -256,7 +252,7 @@ class LinkEvaluator:
                 self._canonical_name,
             )
         if not version:
-            reason = f"Missing project version for {self.project_name}"
+            reason = f"缺少项目版本：{self.project_name}"
             return (LinkType.format_invalid, reason)
 
         match = self._py_version_re.search(version)
@@ -266,7 +262,7 @@ class LinkEvaluator:
             if py_version != self._target_python.py_version:
                 return (
                     LinkType.platform_mismatch,
-                    "Python version is incorrect",
+                    "Python 版本不正确",
                 )
 
         supports_python = _check_link_requires_python(
@@ -290,7 +286,7 @@ class LinkEvaluator:
             reason = f"{version} Requires-Python {requires_python}"
             return (LinkType.requires_python_mismatch, reason)
 
-        logger.debug("Found link %s, version: %s", link, version)
+        logger.debug("找到链接 %s，版本：%s", link, version)
 
         return (LinkType.candidate, version)
 
@@ -317,8 +313,7 @@ def filter_unallowed_hashes(
     """
     if not hashes:
         logger.debug(
-            "Given no hashes to check %s links for project %r: "
-            "discarding no candidates",
+            "未给出哈希值来校验 %s 个链接（项目 %r）：不丢弃任何候选",
             len(candidates),
             project_name,
         )
@@ -348,16 +343,15 @@ def filter_unallowed_hashes(
         filtered = list(candidates)
 
     if len(filtered) == len(candidates):
-        discard_message = "discarding no candidates"
+        discard_message = "不丢弃任何候选"
     else:
-        discard_message = "discarding {} non-matches:\n  {}".format(
+        discard_message = "丢弃 {} 个不匹配项：\n  {}".format(
             len(non_matches),
             "\n  ".join(str(candidate.link) for candidate in non_matches),
         )
 
     logger.debug(
-        "Checked %s links for project %r against %s hashes "
-        "(%s matches, %s no digest): %s",
+        "已校验 %s 个链接（项目 %r）与 %s 个哈希值（%s 个匹配，%s 个无摘要）：%s",
         len(candidates),
         project_name,
         hashes.digest_count,
@@ -371,10 +365,7 @@ def filter_unallowed_hashes(
 
 @dataclass
 class CandidatePreferences:
-    """
-    Encapsulates some of the preferences for filtering and sorting
-    InstallationCandidate objects.
-    """
+    "\n    封装一些用于过滤和排序 InstallationCandidate 对象的偏好设置。\n    "
 
     prefer_binary: bool = False
     release_control: ReleaseControl | None = None
@@ -407,10 +398,7 @@ class BestCandidateResult:
 
 
 class CandidateEvaluator:
-    """
-    Responsible for filtering and sorting candidates for installation based
-    on what tags are valid.
-    """
+    "\n    负责依据有效标签对可安装候选进行过滤和排序。\n    "
 
     @classmethod
     def create(
@@ -457,10 +445,7 @@ class CandidateEvaluator:
         release_control: ReleaseControl | None = None,
         hashes: Hashes | None = None,
     ) -> None:
-        """
-        :param supported_tags: The PEP 425 tags supported by the target
-            Python in order of preference (most preferred first).
-        """
+        "\n        :param supported_tags: 目标 Python 支持的 PEP 425 标签，\n            按偏好顺序排列（最优先者在前）。\n        "
         self._release_control = release_control
         self._hashes = hashes
         self._prefer_binary = prefer_binary
@@ -478,9 +463,7 @@ class CandidateEvaluator:
         self,
         candidates: list[InstallationCandidate],
     ) -> list[InstallationCandidate]:
-        """
-        Return the applicable candidates from a list of candidates.
-        """
+        "\n        从候选列表中返回适用的候选。\n        "
         # Using None infers from the specifier instead.
         if self._release_control is not None:
             allow_prereleases = self._release_control.allows_prereleases(
@@ -559,8 +542,7 @@ class CandidateEvaluator:
                 )
             except ValueError:
                 raise UnsupportedWheel(
-                    f"{wheel.filename} is not a supported wheel for this platform. It "
-                    "can't be sorted."
+                    f"{wheel.filename} 不是该平台支持的 wheel，无法参与排序。"
                 )
             if self._prefer_binary:
                 binary_preference = 1
@@ -582,10 +564,7 @@ class CandidateEvaluator:
         self,
         candidates: list[InstallationCandidate],
     ) -> InstallationCandidate | None:
-        """
-        Return the best candidate per the instance's sort order, or None if
-        no candidate is acceptable.
-        """
+        "\n        按实例的排序顺序返回最佳候选；若无候选可接受则返回 None。\n        "
         if not candidates:
             return None
         best_candidate = max(candidates, key=self._sort_key)
@@ -595,9 +574,7 @@ class CandidateEvaluator:
         self,
         candidates: list[InstallationCandidate],
     ) -> BestCandidateResult:
-        """
-        Compute and return a `BestCandidateResult` instance.
-        """
+        "\n        计算并返回一个 `BestCandidateResult` 实例。\n        "
         applicable_candidates = self.get_applicable_candidates(candidates)
 
         best_candidate = self.sort_best_candidate(applicable_candidates)
@@ -610,11 +587,7 @@ class CandidateEvaluator:
 
 
 class PackageFinder:
-    """This finds packages.
-
-    This is meant to match easy_install's technique for looking for
-    packages, by reading pages and looking for appropriate links.
-    """
+    "此处负责查找包。\n\n    这旨在与 easy_install 查找包的做法一致：读取页面并寻找合适的链接。\n    "
 
     def __init__(
         self,
@@ -753,7 +726,7 @@ class PackageFinder:
     @property
     def client_cert(self) -> str | None:
         cert = self._link_collector.session.cert
-        assert not isinstance(cert, tuple), "pip only supports PEM client certs"
+        assert not isinstance(cert, tuple), "pip 仅支持 PEM 格式的客户端证书"
         return cert
 
     @property
@@ -792,10 +765,7 @@ class PackageFinder:
         )
 
     def _sort_links(self, links: Iterable[Link]) -> list[Link]:
-        """
-        Returns elements of links in order, non-egg links first, egg links
-        second, while eliminating duplicates
-        """
+        "\n        按顺序返回链接中的元素，非 egg 链接在前、egg 链接在后，\n        同时去除重复项\n        "
         eggs, no_eggs = [], []
         seen: set[Link] = set()
         for link in links:
@@ -810,17 +780,14 @@ class PackageFinder:
     def _log_skipped_link(self, link: Link, result: LinkType, detail: str) -> None:
         # Put the link at the end so the reason is more visible and because
         # the link string is usually very long.
-        logger.debug("Skipping link: %s: %s", detail, link)
+        logger.debug("跳过链接：%s：%s", detail, link)
         if result == LinkType.requires_python_mismatch:
             self._requires_python_skipped.add(detail)
 
     def get_install_candidate(
         self, link_evaluator: LinkEvaluator, link: Link
     ) -> InstallationCandidate | None:
-        """
-        If the link is a candidate for install, convert it to an
-        InstallationCandidate and return it. Otherwise, return None.
-        """
+        "\n        若该链接是可安装候选，则转换为 InstallationCandidate 并返回；\n        否则返回 None。\n        "
         result, detail = link_evaluator.evaluate_link(link)
         if result == LinkType.upload_time_missing:
             # Fail immediately if the index doesn't provide upload-time
@@ -842,9 +809,7 @@ class PackageFinder:
     def evaluate_links(
         self, link_evaluator: LinkEvaluator, links: Iterable[Link]
     ) -> list[InstallationCandidate]:
-        """
-        Convert links that are candidates to InstallationCandidate objects.
-        """
+        "\n        把可作为候选的链接转换为 InstallationCandidate 对象。\n        "
         candidates = []
         for link in self._sort_links(links):
             candidate = self.get_install_candidate(link_evaluator, link)
@@ -857,7 +822,7 @@ class PackageFinder:
         self, project_url: Link, link_evaluator: LinkEvaluator
     ) -> list[InstallationCandidate]:
         logger.debug(
-            "Fetching project page and analyzing links: %s",
+            "正在抓取项目页面并分析链接：%s",
             project_url,
         )
         index_response = self._link_collector.fetch_response(
@@ -900,8 +865,7 @@ class PackageFinder:
             result, detail = link_evaluator.evaluate_link(locked_link)
             if result != LinkType.candidate:
                 raise InstallationError(
-                    f"Could not install locked package {project_name!r} "
-                    f"from {locked_link.comes_from!r}: {detail}"
+                    f"无法安装已锁定的包 {project_name!r} from {locked_link.comes_from!r}: {detail}"
                 )
             self._all_candidates[project_name] = [
                 InstallationCandidate(project_name, detail, locked_link, locked=True)
@@ -944,7 +908,7 @@ class PackageFinder:
                 except Exception:
                     paths.append(candidate.link.url)  # it's not a local file
 
-            logger.debug("Local files found: %s", ", ".join(paths))
+            logger.debug("找到的本地文件：%s", ", ".join(paths))
 
         # This is an intentional priority ordering
         self._all_candidates[project_name] = file_candidates + page_candidates
@@ -957,7 +921,7 @@ class PackageFinder:
         specifier: specifiers.BaseSpecifier | None = None,
         hashes: Hashes | None = None,
     ) -> CandidateEvaluator:
-        """Create a CandidateEvaluator object to use."""
+        "创建要使用的 CandidateEvaluator 对象。"
         candidate_prefs = self._candidate_prefs
         return CandidateEvaluator.create(
             project_name=project_name,
@@ -974,14 +938,7 @@ class PackageFinder:
         specifier: specifiers.BaseSpecifier | None = None,
         hashes: Hashes | None = None,
     ) -> BestCandidateResult:
-        """Find matches for the given project and specifier.
-
-        :param specifier: An optional object implementing `filter`
-            (e.g. `packaging.specifiers.SpecifierSet`) to filter applicable
-            versions.
-
-        :return: A `BestCandidateResult` instance.
-        """
+        "为给定项目与版本说明符查找匹配项。\n\n        :param specifier: 可选对象，实现 `filter`\n            （例如 `packaging.specifiers.SpecifierSet`）以过滤适用版本。\n\n        :return: 一个 `BestCandidateResult` 实例。\n        "
         if (project_name, specifier, hashes) in self._best_candidates:
             return self._best_candidates[project_name, specifier, hashes]
 
@@ -1000,14 +957,9 @@ class PackageFinder:
     def find_requirement(
         self, req: InstallRequirement, upgrade: bool
     ) -> InstallationCandidate | None:
-        """Try to find a Link matching req
-
-        Expects req, an InstallRequirement and upgrade, a boolean
-        Returns a InstallationCandidate if found,
-        Raises DistributionNotFound or BestVersionAlreadyInstalled otherwise
-        """
+        "尝试查找与依赖要求匹配的链接\n\n        需要传入 req（InstallRequirement）与 upgrade（布尔值）\n        找到时返回 InstallationCandidate，\n        否则抛出 DistributionNotFound 或 BestVersionAlreadyInstalled\n        "
         name = req.name
-        assert name is not None, "find_requirement() called with no name"
+        assert name is not None, "调用 find_requirement() 时未给出名称"
 
         hashes = req.hashes(trust_internet=False)
         best_candidate_result = self.find_best_candidate(
@@ -1045,16 +997,15 @@ class PackageFinder:
                 )
                 if allows_pre is False:
                     version_type = "final version"
-
+            req_disp = req.format_without_marker()
             logger.critical(
-                "Could not find a %s that satisfies the requirement %s "
-                "(from versions: %s)",
+                "%s：找不到满足依赖要求 %s 的候选（可选版本：%s）",
                 version_type,
-                req,
+                req_disp,
                 _format_versions(best_candidate_result.all_candidates),
             )
 
-            raise DistributionNotFound(f"No matching distribution found for {req}")
+            raise DistributionNotFound(f"未找到匹配的分发包：{req_disp}")
 
         def _should_install_candidate(
             candidate: InstallationCandidate | None,
@@ -1068,22 +1019,20 @@ class PackageFinder:
         if not upgrade and installed_version is not None:
             if _should_install_candidate(best_candidate):
                 logger.debug(
-                    "Existing installed version (%s) satisfies requirement "
-                    "(most up-to-date version is %s)",
+                    "已安装的版本（%s）满足要求（最新版本为 %s）",
                     installed_version,
                     best_candidate.version,
                 )
             else:
                 logger.debug(
-                    "Existing installed version (%s) is most up-to-date and "
-                    "satisfies requirement",
+                    "已安装的版本（%s）已是最新，且满足要求",
                     installed_version,
                 )
             return None
 
         if _should_install_candidate(best_candidate):
             logger.debug(
-                "Using version %s (newest of versions: %s)",
+                "使用版本 %s（各版本中最新的：%s）",
                 best_candidate.version,
                 _format_versions(best_candidate_result.applicable_candidates),
             )
@@ -1091,7 +1040,7 @@ class PackageFinder:
 
         # We have an existing version, and its the best version
         logger.debug(
-            "Installed version (%s) is most up-to-date (past versions: %s)",
+            "已安装版本（%s）已是最新（历史版本：%s）",
             installed_version,
             _format_versions(best_candidate_result.applicable_candidates),
         )
@@ -1101,8 +1050,7 @@ class PackageFinder:
         assert not self._all_candidates
         if project_name in self._locked_links:
             raise InstallationError(
-                f"Multiple locked links provided for {project_name}: "
-                f"{self._locked_links[project_name]} and {locked_link}"
+                f"为以下对象提供了多个已锁定链接：{project_name}: {self._locked_links[project_name]} and {locked_link}"
             )
 
         self._locked_links[project_name] = locked_link
@@ -1131,17 +1079,11 @@ def _find_name_version_sep(fragment: str, canonical_name: str) -> int:
             continue
         if canonicalize_name(fragment[:i]) == canonical_name:
             return i
-    raise ValueError(f"{fragment} does not match {canonical_name}")
+    raise ValueError(f"{fragment} 与以下内容不匹配：{canonical_name}")
 
 
 def _extract_version_from_fragment(fragment: str, canonical_name: str) -> str | None:
-    """Parse the version string from a <package>+<version> filename
-    "fragment" (stem) or egg fragment.
-
-    :param fragment: The string to parse. E.g. foo-2.1
-    :param canonical_name: The canonicalized name of the package this
-        belongs to.
-    """
+    "从 <package>+<version> 形式的文件名“片段”（stem）或 egg 片段中解析出版本字符串。\n\n    :param fragment: 要解析的字符串，例如 foo-2.1\n    :param canonical_name: 该片段所属包的规范化名称。\n    "
     try:
         version_start = _find_name_version_sep(fragment, canonical_name) + 1
     except ValueError:

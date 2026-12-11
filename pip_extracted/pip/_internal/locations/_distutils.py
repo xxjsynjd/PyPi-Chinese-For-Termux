@@ -1,4 +1,4 @@
-"""Locations where we look for configs, install stuff, etc"""
+"查找配置、安装内容等所使用的位置"
 
 # The following comment should be removed at some point in the future.
 # mypy: strict-optional=False
@@ -20,6 +20,9 @@ import logging
 import os
 import sys
 from distutils.cmd import Command as DistutilsCommand
+
+# Finalizing the install scheme loads the build command under the import guard.
+from distutils.command import build  # noqa: F401
 from distutils.command.install import install as distutils_install_command
 from distutils.sysconfig import get_python_lib
 
@@ -42,9 +45,7 @@ def distutils_scheme(
     *,
     ignore_config_files: bool = False,
 ) -> dict[str, str]:
-    """
-    Return a distutils install scheme
-    """
+    "\n    返回 distutils 安装方案\n    "
     from distutils.dist import Distribution
 
     dist_args: dict[str, str | list[str]] = {"name": dist_name}
@@ -58,7 +59,7 @@ def distutils_scheme(
         except UnicodeDecodeError:
             paths = d.find_config_files()
             logger.warning(
-                "Ignore distutils configs in %s due to encoding errors.",
+                "由于编码错误，忽略 %s 中的 distutils 配置。",
                 ", ".join(os.path.basename(p) for p in paths),
             )
     obj: DistutilsCommand | None = None

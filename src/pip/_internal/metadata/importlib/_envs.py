@@ -59,7 +59,7 @@ class _DistributionFinder:
         self._found_names: set[NormalizedName] = set()
 
     def _find_impl(self, location: str) -> Iterator[FoundResult]:
-        """Find distributions in a location."""
+        "在某个位置查找分发。"
         # Skip looking inside a wheel. Since a package inside a wheel is not
         # always valid (due to .data directories etc.), its .dist-info entry
         # should not be considered an installed distribution.
@@ -73,7 +73,7 @@ class _DistributionFinder:
                 name = get_dist_canonical_name(dist)
             except BadMetadata as e:
                 if info_location not in _warned_bad_metadata:
-                    logger.warning("Skipping %s due to %s", info_location, e.reason)
+                    logger.warning("%s 因 %s 被跳过", info_location, e.reason)
                     _warned_bad_metadata.add(info_location)
                 continue
             if name in self._found_names:
@@ -82,10 +82,7 @@ class _DistributionFinder:
             yield dist, info_location
 
     def find(self, location: str) -> Iterator[BaseDistribution]:
-        """Find distributions in a location.
-
-        The path can be either a directory, or a ZIP archive.
-        """
+        "在某个位置查找分发。\n\n        该路径可以是目录，也可以是 ZIP 归档文件。\n        "
         for dist, info_location in self._find_impl(location):
             if info_location is None:
                 installed_location: BasePath | None = None

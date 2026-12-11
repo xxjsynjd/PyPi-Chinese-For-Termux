@@ -1,8 +1,4 @@
-"""Network Authentication Helpers
-
-Contains interface (MultiDomainBasicAuth) and associated glue code for
-providing credentials in the context of network requests.
-"""
+"网络认证辅助工具\n\n包含接口（MultiDomainBasicAuth）及相关粘合代码，\n用于在网络请求场景中提供凭据。\n"
 
 from __future__ import annotations
 
@@ -49,7 +45,7 @@ class Credentials(NamedTuple):
 
 
 class KeyRingBaseProvider(ABC):
-    """Keyring base provider interface"""
+    "keyring 基础提供者接口"
 
     has_keyring: bool
 
@@ -61,7 +57,7 @@ class KeyRingBaseProvider(ABC):
 
 
 class KeyRingNullProvider(KeyRingBaseProvider):
-    """Keyring null provider"""
+    "keyring 空提供者"
 
     has_keyring = False
 
@@ -73,7 +69,7 @@ class KeyRingNullProvider(KeyRingBaseProvider):
 
 
 class KeyRingPythonProvider(KeyRingBaseProvider):
-    """Keyring interface which uses locally imported `keyring`"""
+    "使用本地导入的 `keyring` 的 keyring 接口"
 
     has_keyring = True
 
@@ -87,14 +83,14 @@ class KeyRingPythonProvider(KeyRingBaseProvider):
         # credentials without a username. This is only available for
         # keyring>=15.2.0.
         if hasattr(self.keyring, "get_credential"):
-            logger.debug("Getting credentials from keyring for %s", url)
+            logger.debug("正在从 keyring 获取 %s 的凭据", url)
             cred = self.keyring.get_credential(url, username)
             if cred is not None:
                 return cred.username, cred.password
             return None
 
         if username is not None:
-            logger.debug("Getting password from keyring for %s", url)
+            logger.debug("正在从 keyring 获取 %s 的密码", url)
             password = self.keyring.get_password(url, username)
             if password:
                 return username, password
@@ -105,13 +101,7 @@ class KeyRingPythonProvider(KeyRingBaseProvider):
 
 
 class KeyRingCliProvider(KeyRingBaseProvider):
-    """Provider which uses `keyring` cli
-
-    Instead of calling the keyring package installed alongside pip
-    we call keyring on the command line which will enable pip to
-    use which ever installation of keyring is available first in
-    PATH.
-    """
+    "使用 `keyring` 命令行的提供者\n\n    我们不调用与 pip 一起安装的 keyring 包，\n    而是调用命令行的 keyring，这样 pip 就能使用\n    PATH 中最先找到的那个 keyring 安装。\n    "
 
     has_keyring = True
 
@@ -125,7 +115,7 @@ class KeyRingCliProvider(KeyRingBaseProvider):
         return self._set_password(url, username, password)
 
     def _get_creds(self, service_name: str, username: str | None) -> AuthInfo | None:
-        """Mirror the implementation of keyring.get_credential using cli"""
+        "用命令行方式复刻 keyring.get_credential 的实现"
         if self.keyring is None:
             return None
 
@@ -152,8 +142,7 @@ class KeyRingCliProvider(KeyRingBaseProvider):
             and "--mode=creds" in errs
         ):
             raise RuntimeError(
-                "Keyring util is outdated; must be at least version 25.2.1, "
-                "please upgrade it"
+                "keyring 工具版本过旧；必须至少为 25.2.1，请升级"
             )
 
         if res.returncode:
@@ -163,7 +152,7 @@ class KeyRingCliProvider(KeyRingBaseProvider):
         return (data["username"], data["password"])
 
     def _set_password(self, service_name: str, username: str, password: str) -> None:
-        """Mirror the implementation of keyring.set_password using cli"""
+        "用命令行方式复刻 keyring.set_password 的实现"
         if self.keyring is None:
             return None
         env = os.environ.copy()
@@ -179,7 +168,7 @@ class KeyRingCliProvider(KeyRingBaseProvider):
 
 @cache
 def get_keyring_provider(provider: str) -> KeyRingBaseProvider:
-    logger.verbose("Keyring provider requested: %s", provider)
+    logger.verbose("请求的 keyring 提供者为：%s", provider)
 
     # keyring has previously failed and been disabled
     if KEYRING_DISABLED:
@@ -187,16 +176,16 @@ def get_keyring_provider(provider: str) -> KeyRingBaseProvider:
     if provider in ["import", "auto"]:
         try:
             impl = KeyRingPythonProvider()
-            logger.verbose("Keyring provider set: import")
+            logger.verbose("keyring 提供者已设为：import")
             return impl
         except ImportError:
             pass
         except Exception as exc:
             # In the event of an unexpected exception
             # we should warn the user
-            msg = "Installed copy of keyring fails with exception %s"
+            msg = "已安装的 keyring 副本抛出异常 %s"
             if provider == "auto":
-                msg = msg + ", trying to find a keyring executable as a fallback"
+                msg = msg + "，正在尝试寻找 keyring 可执行文件作为后备"
             logger.warning(msg, exc, exc_info=logger.isEnabledFor(logging.DEBUG))
     if provider in ["subprocess", "auto"]:
         cli = shutil.which("keyring")
@@ -232,10 +221,10 @@ def get_keyring_provider(provider: str) -> KeyRingBaseProvider:
             cli = shutil.which("keyring", path=path)
 
         if cli:
-            logger.verbose("Keyring provider set: subprocess with executable %s", cli)
+            logger.verbose("keyring 提供者已设为：subprocess，可执行文件为 %s", cli)
             return KeyRingCliProvider(cli)
 
-    logger.verbose("Keyring provider set: disabled")
+    logger.verbose("keyring 提供者已设为：disabled")
     return KeyRingNullProvider()
 
 
@@ -281,7 +270,7 @@ class MultiDomainBasicAuth(AuthBase):
         url: str | None,
         username: str | None,
     ) -> AuthInfo | None:
-        """Return the tuple auth for a given url from keyring."""
+        "从 keyring 返回给定 url 的认证元组。"
         # Do nothing if no url was provided
         if not url:
             return None
@@ -291,10 +280,10 @@ class MultiDomainBasicAuth(AuthBase):
         except Exception as exc:
             # Log the full exception (with stacktrace) at debug, so it'll only
             # show up when running in verbose mode.
-            logger.debug("Keyring is skipped due to an exception", exc_info=True)
+            logger.debug("由于出现异常，已跳过 keyring", exc_info=True)
             # Always log a shortened version of the exception.
             logger.warning(
-                "Keyring is skipped due to an exception: %s",
+                "由于出现异常，已跳过 keyring：%s",
                 str(exc),
             )
             global KEYRING_DISABLED
@@ -359,7 +348,7 @@ class MultiDomainBasicAuth(AuthBase):
         allow_netrc: bool = True,
         allow_keyring: bool = False,
     ) -> AuthInfo:
-        """Find and return credentials for the specified URL."""
+        "查找并返回指定 URL 的凭据。"
         # Split the credentials and netloc from the url.
         url, netloc, url_user_password = split_auth_netloc_from_url(
             original_url,
@@ -368,7 +357,7 @@ class MultiDomainBasicAuth(AuthBase):
         # Start with the credentials embedded in the url
         username, password = url_user_password
         if username is not None and password is not None:
-            logger.debug("Found credentials in url for %s", netloc)
+            logger.debug("在 %s 的 url 中找到凭据", netloc)
             return url_user_password
 
         # Find a matching index url for this request
@@ -378,20 +367,20 @@ class MultiDomainBasicAuth(AuthBase):
             index_info = split_auth_netloc_from_url(index_url)
             if index_info:
                 index_url, _, index_url_user_password = index_info
-                logger.debug("已找到索引地址 %s", index_url)
+                logger.debug("找到索引 url %s", index_url)
 
         # If an index URL was found, try its embedded credentials
         if index_url and index_url_user_password[0] is not None:
             username, password = index_url_user_password
             if username is not None and password is not None:
-                logger.debug("Found credentials in index url for %s", netloc)
+                logger.debug("在 %s 的索引 url 中找到凭据", netloc)
                 return index_url_user_password
 
         # Get creds from netrc if we still don't have them
         if allow_netrc:
             netrc_auth = get_netrc_auth(original_url)
             if netrc_auth:
-                logger.debug("Found credentials in netrc for %s", netloc)
+                logger.debug("在 %s 的 netrc 中找到凭据", netloc)
                 return netrc_auth
 
         # If we don't have a password and keyring is available, use it.
@@ -404,7 +393,7 @@ class MultiDomainBasicAuth(AuthBase):
             )
             # fmt: on
             if kr_auth:
-                logger.debug("Found credentials in keyring for %s", netloc)
+                logger.debug("在 %s 的 keyring 中找到凭据", netloc)
                 return kr_auth
 
         return username, password
@@ -453,7 +442,7 @@ class MultiDomainBasicAuth(AuthBase):
             (username is not None and password is not None)
             # Credentials were not found
             or (username is None and password is None)
-        ), f"Could not load credentials from url: {original_url}"
+        ), f"无法从 url 加载凭据：{original_url}"
 
         return url, username, password
 
@@ -494,7 +483,7 @@ class MultiDomainBasicAuth(AuthBase):
             or not self.keyring_provider.has_keyring
         ):
             return False
-        return ask("Save credentials to keyring [y/N]: ", ["y", "n"]) == "y"
+        return ask("是否将凭据保存到 keyring [y/N]：", ["y", "n"]) == "y"
 
     def handle_401(self, resp: Response, **kwargs: Any) -> Response:
         # We only care about 401 responses, anything else we want to just
@@ -562,26 +551,26 @@ class MultiDomainBasicAuth(AuthBase):
         return new_resp
 
     def warn_on_401(self, resp: Response, **kwargs: Any) -> None:
-        """Response callback to warn about incorrect credentials."""
+        "用于在凭据不正确时给出警告的响应回调。"
         if resp.status_code == 401:
             logger.warning(
-                "401 Error, Credentials not correct for %s",
+                "401 错误，%s 的凭据不正确",
                 resp.request.url,
             )
 
     def save_credentials(self, resp: Response, **kwargs: Any) -> None:
-        """Response callback to save credentials on success."""
+        "用于在成功后保存凭据的响应回调。"
         assert (
             self.keyring_provider.has_keyring
-        ), "should never reach here without keyring"
+        ), "没有 keyring 时不应执行到这里"
 
         creds = self._credentials_to_save
         self._credentials_to_save = None
         if creds and resp.status_code < 400:
             try:
-                logger.info("Saving credentials to keyring")
+                logger.info("正在把凭据保存到 keyring")
                 self.keyring_provider.save_auth_info(
                     creds.url, creds.username, creds.password
                 )
             except Exception:
-                logger.exception("Failed to save credentials")
+                logger.exception("保存凭据失败")

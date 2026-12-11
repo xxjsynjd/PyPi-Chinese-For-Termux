@@ -1,6 +1,4 @@
-"""
-The main purpose of this module is to expose LinkCollector.collect_sources().
-"""
+"\n本模块的主要目的是暴露 LinkCollector.collect_sources()。\n"
 
 from __future__ import annotations
 
@@ -50,10 +48,7 @@ ResponseHeaders = MutableMapping[str, str]
 
 
 def _match_vcs_scheme(url: str) -> str | None:
-    """Look for VCS schemes in the URL.
-
-    Returns the matched VCS scheme, or None if there's no match.
-    """
+    "在 URL 中查找 VCS 方案。\n\n    返回匹配到的 VCS 方案；若无匹配则返回 None。\n    "
     for scheme in vcs.schemes:
         if url.lower().startswith(scheme) and url[len(scheme)] in "+:":
             return scheme
@@ -68,12 +63,7 @@ class _NotAPIContent(Exception):
 
 
 def _ensure_api_header(response: Response) -> None:
-    """
-    Check the Content-Type header to ensure the response contains a Simple
-    API Response.
-
-    Raises `_NotAPIContent` if the content type is not a valid content-type.
-    """
+    "\n    检查 Content-Type 头部，确保响应包含 Simple API 内容。\n\n    若内容类型不是有效的内容类型，则抛出 `_NotAPIContent`。\n    "
     content_type = response.headers.get("Content-Type", "Unknown")
 
     content_type_l = content_type.lower()
@@ -94,13 +84,7 @@ class _NotHTTP(Exception):
 
 
 def _ensure_api_response(url: str, session: PipSession) -> None:
-    """
-    Send a HEAD request to the URL, and ensure the response contains a simple
-    API Response.
-
-    Raises `_NotHTTP` if the URL is not available for a HEAD request, or
-    `_NotAPIContent` if the content type is not a valid content type.
-    """
+    "\n    向该 URL 发送 HEAD 请求，并确保响应包含 simple API 内容。\n\n    若该 URL 不可用于 HEAD 请求，则抛出 `_NotHTTP`；\n    若内容类型不是有效的内容类型，则抛出 `_NotAPIContent`。\n    "
     scheme, netloc, path, query, fragment = urllib.parse.urlsplit(url)
     if scheme not in {"http", "https"}:
         raise _NotHTTP()
@@ -131,7 +115,7 @@ def _get_simple_response(
     if is_archive_file(Link(url).filename):
         _ensure_api_response(url, session=session)
 
-    logger.debug("Getting page %s", redact_auth_from_url(url))
+    logger.debug("正在获取页面 %s", redact_auth_from_url(url))
 
     headers = {
         "Accept": ", ".join(
@@ -147,7 +131,7 @@ def _get_simple_response(
         # Using max-age=0 rather than no-cache still supports conditional
         # requests, minimizing traffic when the page hasn't changed.
         # See pypa/pip#5670.
-        logger.debug("Refreshing package index response.")
+        logger.debug("正在刷新包索引响应。")
         headers["Cache-Control"] = "max-age=0"
 
     resp = session.get(url, headers=headers)
@@ -162,7 +146,7 @@ def _get_simple_response(
     _ensure_api_header(resp)
 
     logger.debug(
-        "Fetched page %s as %s",
+        "已获取页面 %s（类型 %s）",
         redact_auth_from_url(url),
         resp.headers.get("Content-Type", "Unknown"),
     )
@@ -171,7 +155,7 @@ def _get_simple_response(
 
 
 def _get_encoding_from_headers(headers: ResponseHeaders) -> str | None:
-    """Determine if we have any encoding information in our headers."""
+    "判断头部中是否包含任何编码信息。"
     if headers and "Content-Type" in headers:
         m = email.message.Message()
         m["content-type"] = headers["Content-Type"]
@@ -198,11 +182,7 @@ class ParseLinks(Protocol):
 
 
 def with_cached_index_content(fn: ParseLinks) -> ParseLinks:
-    """
-    Given a function that parses an Iterable[Link] from an IndexContent, cache the
-    function's result (keyed by CacheablePageContent), unless the IndexContent
-    `page` has `page.cache_link_parsing == False`.
-    """
+    "\n    给定一个从 IndexContent 解析 Iterable[Link] 的函数，缓存该函数的结果\n    （以 CacheablePageContent 为键），除非 IndexContent 的 `page` 满足\n    `page.cache_link_parsing == False`。\n    "
 
     @functools.cache
     def wrapper(cacheable_page: CacheablePageContent) -> list[Link]:
@@ -219,9 +199,7 @@ def with_cached_index_content(fn: ParseLinks) -> ParseLinks:
 
 @with_cached_index_content
 def parse_links(page: IndexContent) -> Iterable[Link]:
-    """
-    Parse a Simple API's Index Content, and yield its anchor elements as Link objects.
-    """
+    "\n    解析 Simple API 的索引内容，并把其中的锚点元素作为 Link 对象逐个产出。\n    "
 
     content_type_l = page.content_type.lower()
     if content_type_l.startswith("application/vnd.pypi.simple.v1+json"):
@@ -268,10 +246,7 @@ class IndexContent:
 
 
 class HTMLLinkParser(HTMLParser):
-    """
-    HTMLParser that keeps the first base HREF and a list of all anchor
-    elements' attributes.
-    """
+    "\n    保留第一个 base HREF 及所有锚点元素属性的 HTMLParser。\n    "
 
     def __init__(self, url: str) -> None:
         super().__init__(convert_charrefs=True)
@@ -302,7 +277,7 @@ def _handle_get_simple_fail(
 ) -> None:
     if meth is None:
         meth = logger.debug
-    meth("Could not fetch URL %s: %s - skipping", link, reason)
+    meth("无法获取 URL %s：%s —— 已跳过", link, reason)
 
 
 def _make_index_content(
@@ -330,7 +305,7 @@ def _get_index_content(
     vcs_scheme = _match_vcs_scheme(url)
     if vcs_scheme:
         logger.warning(
-            "Cannot look at %s URL %s because it does not support lookup as web pages.",
+            "无法访问 %s URL %s，因为它不支持以网页形式查找。",
             vcs_scheme,
             link,
         )
@@ -347,7 +322,7 @@ def _get_index_content(
         #       standard file extension for application/vnd.pypi.simple.v1+json
         #       so we'll need to come up with something on our own.
         url = urllib.parse.urljoin(url, "index.html")
-        logger.debug(" file: URL is directory, getting %s", url)
+        logger.debug(" file: URL 指向目录，正在获取 %s", url)
 
     try:
         resp = _get_simple_response(
@@ -355,15 +330,12 @@ def _get_index_content(
         )
     except _NotHTTP:
         logger.warning(
-            "Skipping page %s because it looks like an archive, and cannot "
-            "be checked by a HTTP HEAD request.",
+            "跳过页面 %s，因为它看起来是归档文件，无法通过 HTTP HEAD 请求检查。",
             link,
         )
     except _NotAPIContent as exc:
         logger.warning(
-            "Skipping page %s because the %s request got Content-Type: %s. "
-            "The only supported Content-Types are application/vnd.pypi.simple.v1+json, "
-            "application/vnd.pypi.simple.v1+html, and text/html",
+            "跳过页面 %s，因为 %s 请求得到的 Content-Type 为 %s。仅支持 application/vnd.pypi.simple.v1+json、application/vnd.pypi.simple.v1+html 与 text/html 三种内容类型",
             link,
             exc.request_desc,
             exc.content_type,
@@ -371,12 +343,12 @@ def _get_index_content(
     except (RetryError, NetworkConnectionError) as exc:
         _handle_get_simple_fail(link, exc)
     except (SSLVerificationError, SSLMissingError) as exc:
-        reason = f"There was a problem confirming the ssl certificate: {exc.context}"
+        reason = f"确认 SSL 证书时出现问题：{exc.context}"
         _handle_get_simple_fail(link, reason, meth=logger.info)
     except ConnectionFailedError as exc:
-        _handle_get_simple_fail(link, f"connection error: {exc.context}")
+        _handle_get_simple_fail(link, f"连接错误：{exc.context}")
     except ProxyConnectionError as exc:
-        _handle_get_simple_fail(link, f"proxy connection error: {exc.context}")
+        _handle_get_simple_fail(link, f"代理连接错误：{exc.context}")
     except ConnectionTimeoutError as exc:
         _handle_get_simple_fail(link, str(exc.context))
     else:
@@ -390,12 +362,7 @@ class CollectedSources(NamedTuple):
 
 
 class LinkCollector:
-    """
-    Responsible for collecting Link objects from all configured locations,
-    making network requests as needed.
-
-    The class's main method is its collect_sources() method.
-    """
+    "\n    负责从所有已配置的位置收集 Link 对象，必要时发起网络请求。\n\n    本类的主要方法是 collect_sources()。\n    "
 
     def __init__(
         self,
@@ -412,15 +379,11 @@ class LinkCollector:
         options: Values,
         suppress_no_index: bool = False,
     ) -> LinkCollector:
-        """
-        :param session: The Session to use to make requests.
-        :param suppress_no_index: Whether to ignore the --no-index option
-            when constructing the SearchScope object.
-        """
+        "\n        :param session: 用于发起请求的会话。\n        :param suppress_no_index: 构造 SearchScope 对象时是否忽略\n            --no-index 选项。\n        "
         index_urls = [options.index_url] + options.extra_index_urls
         if options.no_index and not suppress_no_index:
             logger.debug(
-                "Ignoring indexes: %s",
+                "忽略索引：%s",
                 ",".join(redact_auth_from_url(url) for url in index_urls),
             )
             index_urls = []
@@ -446,9 +409,7 @@ class LinkCollector:
     def fetch_response(
         self, location: Link, package_name: str | None = None
     ) -> IndexContent | None:
-        """
-        Fetch an HTML page containing package links.
-        """
+        "\n        抓取包含包链接的 HTML 页面。\n        "
         # By default we may return cached /simple/ responses. Users can force
         # revalidation to ensure newly uploaded distributions become visible
         # immediately after publication. See pypa/pip#5670.
@@ -499,8 +460,7 @@ class LinkCollector:
                 if s is not None and s.link is not None
             ]
             lines = [
-                f"{len(lines)} location(s) to search "
-                f"for versions of {project_name}:"
+                f"{len(lines)} 个位置，用于搜索以下包的版本：{project_name}:"
             ] + lines
             logger.debug("\n".join(lines))
 

@@ -45,14 +45,7 @@ def check_path_owner(path: str) -> bool:
 
 @contextmanager
 def adjacent_tmp_file(path: str, **kwargs: Any) -> Generator[BinaryIO, None, None]:
-    """Return a file-like object pointing to a tmp file next to path.
-
-    The file is created securely and is ensured to be written to disk
-    after the context reaches its end.
-
-    kwargs will be passed to tempfile.NamedTemporaryFile to control
-    the way the temporary file will be opened.
-    """
+    "返回一个指向 path 旁临时文件的类文件对象。\n\n    该文件被安全地创建，并确保在上下文结束时写入磁盘。\n\n    kwargs 会传给 tempfile.NamedTemporaryFile，以控制\n    临时文件的打开方式。\n    "
     with NamedTemporaryFile(
         delete=False,
         dir=os.path.dirname(path),
@@ -74,10 +67,7 @@ replace = retry(stop_after_delay=1, wait=0.25)(os.replace)
 # test_writable_dir and _test_writable_dir_win are copied from Flit,
 # with the author's agreement to also place them under pip's license.
 def test_writable_dir(path: str) -> bool:
-    """Check if a directory is writable.
-
-    Uses os.access() on POSIX, tries creating files on Windows.
-    """
+    "检查目录是否可写。\n\n    在 POSIX 上使用 os.access()，在 Windows 上尝试创建文件。\n    "
     # If the directory doesn't exist, find the closest parent that does.
     while not os.path.isdir(path):
         parent = os.path.dirname(path)
@@ -116,12 +106,11 @@ def _test_writable_dir_win(path: str) -> bool:
             return True
 
     # This should never be reached
-    raise OSError("Unexpected condition testing for writable directory")
+    raise OSError("测试目录可写性时出现意外情况")
 
 
 def find_files(path: str, pattern: str) -> list[str]:
-    """Returns a list of absolute paths of files beneath path, recursively,
-    with filenames which match the UNIX-style shell glob pattern."""
+    "递归返回 path 之下所有文件的绝对路径列表，\n    且文件名需匹配 UNIX 风格的 shell 通配模式。"
     result: list[str] = []
     for root, _, files in os.walk(path):
         matches = fnmatch.filter(files, pattern)
@@ -168,8 +157,7 @@ def copy_directory_permissions(directory: str, target_file: BinaryIO) -> None:
 def _subdirs_without_generic(
     path: str, predicate: Callable[[str, list[str]], bool]
 ) -> Generator[Path]:
-    """Yields every subdirectory of +path+ that has no files matching the
-    predicate under it."""
+    "产出 +path+ 的每一个子目录，这些子目录下没有匹配\n    该谓词的文件。"
 
     directories = []
     excluded: set[Path] = set()
@@ -190,12 +178,12 @@ def _subdirs_without_generic(
 
 
 def subdirs_without_files(path: str) -> Generator[Path]:
-    """Yields every subdirectory of +path+ that has no files under it."""
+    "产出 +path+ 的每一个子目录，这些子目录下没有任何文件。"
     return _subdirs_without_generic(path, lambda root, filenames: len(filenames) > 0)
 
 
 def subdirs_without_wheels(path: str) -> Generator[Path]:
-    """Yields every subdirectory of +path+ that has no .whl files under it."""
+    "产出 +path+ 的每一个子目录，这些子目录下没有 .whl 文件。"
     return _subdirs_without_generic(
         path, lambda root, filenames: any(x.endswith(".whl") for x in filenames)
     )

@@ -110,11 +110,7 @@ class PipProvider(_ProviderBase):
 
     @property
     def constraints(self) -> dict[str, Constraint]:
-        """Public view of user-specified constraints.
-
-        Exposes the provider's constraints mapping without encouraging
-        external callers to reach into private attributes.
-        """
+        "用户指定约束的公开视图。\n\n        暴露提供者的约束映射，同时不鼓励外部调用方访问私有属性。\n        "
         return self._constraints
 
     def identify(self, requirement_or_candidate: Requirement | Candidate) -> str:

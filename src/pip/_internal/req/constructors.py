@@ -54,11 +54,7 @@ operators = ("~=", "==", "!=", "<=", ">=", "<", ">", "===")
 
 
 def _set_requirement_extras(req: Requirement, new_extras: set[str]) -> Requirement:
-    """
-    Returns a new requirement based on the given one, with the supplied extras. If the
-    given requirement already has extras those are replaced (or dropped if no new extras
-    are given).
-    """
+    "\n    基于给定的依赖要求返回一个新依赖要求，并带上指定的附加项。若给定的\n    依赖要求已有附加项，则替换它们（若未给出新附加项则丢弃）。\n    "
     match: re.Match[str] | None = re.fullmatch(
         # see https://peps.python.org/pep-0508/#complete-grammar
         r"([\w\t .-]+)(\[[^\]]*\])?(.*)",
@@ -68,12 +64,12 @@ def _set_requirement_extras(req: Requirement, new_extras: set[str]) -> Requireme
     # ireq.req is a valid requirement so the regex should always match
     assert (
         match is not None
-    ), f"regex match on requirement {req} failed, this should never happen"
+    ), f"对依赖要求做正则匹配 {req} 失败，这不应该发生"
     pre: str | None = match.group(1)
     post: str | None = match.group(3)
     assert (
         pre is not None and post is not None
-    ), f"regex group selection for requirement {req} failed, this should never happen"
+    ), f"为依赖要求选择正则分组 {req} 失败，这不应该发生"
     extras: str = "[{}]".format(",".join(sorted(new_extras)) if new_extras else "")
     return get_requirement(f"{pre}{extras}{post}")
 
@@ -138,29 +134,19 @@ def parse_editable(editable_req: str) -> tuple[str | None, str, set[str]]:
     if not link.is_vcs and not link.url.startswith("file:"):
         backends = ", ".join(vcs.all_schemes)
         raise InstallationError(
-            f"{editable_req} is not a valid editable requirement. "
-            f"It should either be a path to a local project or a VCS URL "
-            f"(beginning with {backends})."
+            f"{editable_req} 不是有效的可编辑依赖要求。它应是本地项目路径或 VCS URL（以以下内容开头：{backends})."
         )
 
     # The project name can be inferred from local file URIs easily.
     if not package_name and not link.url.startswith("file:"):
         raise InstallationError(
-            f"Could not detect requirement name for '{editable_req}', "
-            "please specify one with your_package_name @ URL"
+            f"无法为该依赖要求检测名称：'{editable_req}'，请用 your_package_name @ URL 的形式指定名称"
         )
     return package_name, url, extras
 
 
 def check_first_requirement_in_file(filename: str) -> None:
-    """Check if file is parsable as a requirements file.
-
-    This is heavily based on ``pkg_resources.parse_requirements``, but
-    simplified to just check the first meaningful line.
-
-    :raises InvalidRequirement: If the first meaningful line cannot be parsed
-        as an requirement.
-    """
+    "检查文件能否按依赖要求文件解析。\n\n    这里大量参考了 ``pkg_resources.parse_requirements``，但\n    简化成只检查第一行有意义的内容。\n\n    :raises InvalidRequirement: 若第一行有意义的内容无法按依赖要求解析。\n    "
     with open(filename, encoding="utf-8", errors="ignore") as f:
         # Create a steppable iterator, so we can handle \-continuations.
         lines = (
@@ -181,26 +167,18 @@ def check_first_requirement_in_file(filename: str) -> None:
 
 
 def deduce_helpful_msg(req: str) -> str:
-    """Returns helpful msg in case requirements file does not exist,
-    or cannot be parsed.
-
-    :params req: Requirements file path
-    """
+    "当依赖要求文件不存在或无法解析时，返回有用的提示消息。\n\n    :params req: 依赖要求文件路径\n    "
     if not os.path.exists(req):
-        return f" File '{req}' does not exist."
-    msg = " The path does exist. "
+        return f" File '{req}' 不存在。"
+    msg = " 该路径确实存在。"
     # Try to parse and check if it is a requirements file.
     try:
         check_first_requirement_in_file(req)
     except InvalidRequirement:
-        logger.debug("Cannot parse '%s' as requirements file", req)
+        logger.debug("无法把 '%s' 解析为依赖要求文件", req)
     else:
         msg += (
-            f"The argument you provided "
-            f"({req}) appears to be a"
-            f" requirements file. If that is the"
-            f" case, use the '-r' flag to install"
-            f" the packages specified within it."
+            f"你提供的参数（{req}）看起来是一个依赖要求文件。若是如此，请使用 '-r' 标志来安装其中指定的包。"
         )
     return msg
 
@@ -220,7 +198,7 @@ def parse_req_from_editable(editable_req: str) -> RequirementParts:
         try:
             req: Requirement | None = get_requirement(name)
         except InvalidRequirement as exc:
-            raise InstallationError(f"Invalid requirement: {name!r}: {exc}")
+            raise InstallationError(f"无效的依赖要求：{name!r}: {exc}")
     else:
         req = None
 
@@ -243,7 +221,7 @@ def install_req_from_editable(
     config_settings: dict[str, str | list[str]] | None = None,
 ) -> InstallRequirement:
     if constraint:
-        raise InstallationError("Editable requirements are not allowed as constraints")
+        raise InstallationError("约束中不允许使用可编辑依赖要求")
 
     parts = parse_req_from_editable(editable_req)
     return InstallRequirement(
@@ -294,8 +272,7 @@ def _get_url_from_path(path: str, name: str) -> str | None:
         # TODO: The is_installable_dir test here might not be necessary
         #       now that it is done in load_pyproject_toml too.
         raise InstallationError(
-            f"Directory {name!r} is not installable. Neither 'setup.py' "
-            "nor 'pyproject.toml' found."
+            f"Directory {name!r} 无法安装：既未找到 'setup.py'，也未找到 'pyproject.toml'。"
         )
     if not is_archive_file(path):
         return None
@@ -307,7 +284,7 @@ def _get_url_from_path(path: str, name: str) -> str | None:
         # like a path, try to treat it as a PEP 440 URL req instead.
         return None
     logger.warning(
-        "Requirement %r looks like a filename, but the file does not exist",
+        "依赖要求 %r 看起来像文件名，但该文件不存在",
         name,
     )
     return path_to_url(path)
@@ -327,7 +304,7 @@ def parse_req_from_line(name: str, line_source: str | None) -> RequirementParts:
             try:
                 markers = Marker(markers_as_string)
             except InvalidMarker as exc:
-                raise InstallationError(f"Invalid requirement: {name.strip()!r}: {exc}")
+                raise InstallationError(f"无效的依赖要求：{name.strip()!r}: {exc}")
     else:
         markers = None
     name = name.strip()
@@ -372,15 +349,15 @@ def parse_req_from_line(name: str, line_source: str | None) -> RequirementParts:
             return get_requirement(req_as_string)
         except InvalidRequirement as exc:
             if os.path.sep in req_as_string:
-                add_msg = "It looks like a path."
+                add_msg = "它看起来是一个路径。"
                 add_msg += deduce_helpful_msg(req_as_string)
             elif "=" in req_as_string and not any(
                 op in req_as_string for op in operators
             ):
-                add_msg = "= is not a valid operator. Did you mean == ?"
+                add_msg = "= 不是有效的运算符。你是不是想用 == ？"
             else:
                 add_msg = ""
-            msg = with_source(f"Invalid requirement: {req_as_string!r}: {exc}")
+            msg = with_source(f"无效的依赖要求：{req_as_string!r}: {exc}")
             if add_msg:
                 msg += f"\nHint: {add_msg}"
             raise InstallationError(msg)
@@ -404,12 +381,7 @@ def install_req_from_line(
     user_supplied: bool = False,
     config_settings: dict[str, str | list[str]] | None = None,
 ) -> InstallRequirement:
-    """Creates an InstallRequirement from a name, which might be a
-    requirement, directory containing 'setup.py', filename, or URL.
-
-    :param line_source: An optional string describing where the line is from,
-        for logging purposes in case of an error.
-    """
+    "从名称创建 InstallRequirement，该名称可以是依赖要求、\n    包含 'setup.py' 的目录、文件名或 URL。\n\n    :param line_source: 可选的字符串，描述该行来自何处，\n        用于出错时的日志记录。\n    "
     parts = parse_req_from_line(name, line_source)
 
     return InstallRequirement(
@@ -435,7 +407,7 @@ def install_req_from_req_string(
     try:
         req = get_requirement(req_string)
     except InvalidRequirement as exc:
-        raise InstallationError(f"Invalid requirement: {req_string!r}: {exc}")
+        raise InstallationError(f"无效的依赖要求：{req_string!r}: {exc}")
 
     return InstallRequirement(
         req,
@@ -494,11 +466,7 @@ def install_req_from_link_and_ireq(
 
 
 def install_req_drop_extras(ireq: InstallRequirement) -> InstallRequirement:
-    """
-    Creates a new InstallationRequirement using the given template but without
-    any extras. Sets the original requirement as the new one's parent
-    (comes_from).
-    """
+    "\n    使用给定模板创建一个新的 InstallationRequirement，但不带任何附加项。\n    把原依赖要求设为新对象的父级（comes_from）。\n    "
     return InstallRequirement(
         req=(
             _set_requirement_extras(ireq.req, set()) if ireq.req is not None else None
@@ -521,10 +489,7 @@ def install_req_extend_extras(
     ireq: InstallRequirement,
     extras: Collection[str],
 ) -> InstallRequirement:
-    """
-    Returns a copy of an installation requirement with some additional extras.
-    Makes a shallow copy of the ireq object.
-    """
+    "\n    返回安装依赖要求的一个副本，并附加一些额外附加项。\n    对 ireq 对象做浅拷贝。\n    "
     result = copy.copy(ireq)
     result.extras = {*ireq.extras, *extras}
     result.req = (
@@ -551,11 +516,7 @@ def install_req_from_pylock_package(
     pylock_path_or_url: str,
     user_supplied: bool,
 ) -> tuple[InstallRequirement, Link | None]:
-    """Construct an InstallRequirement from a pylock package and artifact.
-
-    If the artifact is a Sdist or Wheel, also return a locked Link which
-    is meant to override candidates from indexes or --find-links.
-    """
+    "从 pylock 中的包与产物构造 InstallRequirement。\n\n    若产物是 Sdist 或 Wheel，还会返回一个已锁定的 Link，\n    用于覆盖来自索引或 --find-links 的候选。\n    "
     # TODO: validate file size
     if isinstance(package_dist, pylock.PackageVcs):
         req_url = package_vcs_requirement_url(pylock_path_or_url, package_dist)

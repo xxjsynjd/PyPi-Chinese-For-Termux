@@ -22,16 +22,10 @@ STRONG_HASHES = ["sha256", "sha384", "sha512"]
 
 
 class Hashes:
-    """A wrapper that builds multiple hashes at once and checks them against
-    known-good values
-
-    """
+    "可一次性计算多个哈希值，并把它们与已知正确值比对的包装器\n\n    "
 
     def __init__(self, hashes: dict[str, list[str]] | None = None) -> None:
-        """
-        :param hashes: A dict of algorithm names pointing to lists of allowed
-            hex digests
-        """
+        "\n        :param hashes: 算法名到允许的十六进制摘要列表的字典\n        "
         allowed = {}
         if hashes is not None:
             for alg, keys in hashes.items():
@@ -63,22 +57,17 @@ class Hashes:
         return sum(len(digests) for digests in self._allowed.values())
 
     def is_hash_allowed(self, hash_name: str, hex_digest: str) -> bool:
-        """Return whether the given hex digest is allowed."""
+        "返回给定的十六进制摘要是否被允许。"
         return hex_digest in self._allowed.get(hash_name, [])
 
     def check_against_chunks(self, chunks: Iterable[bytes]) -> None:
-        """Check good hashes against ones built from iterable of chunks of
-        data.
-
-        Raise HashMismatch if none match.
-
-        """
+        "把已知正确的哈希值与由数据块可迭代对象计算出的哈希值比对。\n\n        若都不匹配则抛出 HashMismatch。\n\n        "
         gots = {}
         for hash_name in self._allowed.keys():
             try:
                 gots[hash_name] = hashlib.new(hash_name)
             except (ValueError, TypeError):
-                raise InstallationError(f"Unknown hash name: {hash_name}")
+                raise InstallationError(f"未知的哈希名称：{hash_name}")
 
         for chunk in chunks:
             for hash in gots.values():
@@ -93,11 +82,7 @@ class Hashes:
         raise HashMismatch(self._allowed, gots)
 
     def check_against_file(self, file: BinaryIO) -> None:
-        """Check good hashes against a file-like object
-
-        Raise HashMismatch if none match.
-
-        """
+        "把已知正确的哈希值与类文件对象比对\n\n        若都不匹配则抛出 HashMismatch。\n\n        "
         return self.check_against_chunks(read_chunks(file))
 
     def check_against_path(self, path: str) -> None:
@@ -105,14 +90,14 @@ class Hashes:
             return self.check_against_file(file)
 
     def has_one_of(self, hashes: Mapping[str, str]) -> bool:
-        """Return whether any of the given hashes are allowed."""
+        "返回给定的哈希值中是否有任何一个被允许。"
         for hash_name, hex_digest in hashes.items():
             if self.is_hash_allowed(hash_name, hex_digest):
                 return True
         return False
 
     def __bool__(self) -> bool:
-        """Return whether I know any known-good hashes."""
+        "返回我是否知道任何已知正确的哈希值。"
         return bool(self._allowed)
 
     def __eq__(self, other: object) -> bool:
@@ -133,15 +118,10 @@ class Hashes:
 
 
 class MissingHashes(Hashes):
-    """A workalike for Hashes used when we're missing a hash for a requirement
-
-    It computes the actual hash of the requirement and raises a HashMissing
-    exception showing it to the user.
-
-    """
+    "当缺少某个依赖要求的哈希值时使用的 Hashes 替代实现\n\n    它会计算该依赖要求的实际哈希值，并抛出 HashMissing\n    异常向用户展示该值。\n\n    "
 
     def __init__(self) -> None:
-        """Don't offer the ``hashes`` kwarg."""
+        "不提供 ``hashes`` 关键字参数。"
         # Pass our favorite hash in to generate a "gotten hash". With the
         # empty list, it will never match, so an error will always raise.
         super().__init__(hashes={FAVORITE_HASH: []})

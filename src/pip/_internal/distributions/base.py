@@ -36,10 +36,7 @@ class AbstractDistribution(metaclass=abc.ABCMeta):
     @property
     @abc.abstractmethod
     def build_tracker_id(self) -> str | None:
-        """A string that uniquely identifies this requirement to the build tracker.
-
-        If None, then this dist has no work to do in the build tracker, and
-        ``.prepare_distribution_metadata()`` will not be called."""
+        "在构建跟踪器中唯一标识该依赖要求的字符串。\n\n        若为 None，则该分发包在构建跟踪器中无工作可做，\n        并且不会调用 ``.prepare_distribution_metadata()``。"
         raise NotImplementedError()
 
     @abc.abstractmethod

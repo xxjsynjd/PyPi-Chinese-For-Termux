@@ -17,13 +17,10 @@ logger = logging.getLogger(__name__)
 
 
 class InspectCommand(Command):
-    """
-    Inspect the content of a Python environment and produce a report in JSON format.
-    """
+    "\n    检查 Python 环境的内容，并以 JSON 格式生成报告。\n    "
 
     ignore_require_venv = True
-    usage = """
-      %prog [options]"""
+    usage = "\n      %prog [options]"
 
     def add_options(self) -> None:
         self.cmd_opts.add_option(
@@ -31,8 +28,7 @@ class InspectCommand(Command):
             action="store_true",
             default=False,
             help=(
-                "If in a virtualenv that has global access, do not list "
-                "globally-installed packages."
+                "若处于可访问全局包的虚拟环境中，则不列出全局安装的包。"
             ),
         )
         self.cmd_opts.add_option(
@@ -40,7 +36,7 @@ class InspectCommand(Command):
             dest="user",
             action="store_true",
             default=False,
-            help="Only output packages installed in user-site.",
+            help="只输出安装在用户 site 目录中的包。",
         )
         self.cmd_opts.add_option(cmdoptions.list_path())
         self.parser.insert_option_group(0, self.cmd_opts)

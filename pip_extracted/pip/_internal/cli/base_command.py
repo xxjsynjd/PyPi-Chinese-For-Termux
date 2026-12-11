@@ -1,4 +1,4 @@
-"""Base Command class, and related routines"""
+"命令基类及相关例程"
 
 from __future__ import annotations
 
@@ -52,6 +52,7 @@ class Command(CommandContextMixIn):
     def __init__(self, name: str, summary: str, isolated: bool = False) -> None:
         super().__init__()
 
+        self._cli = False
         self.name = name
         self.summary = summary
         self.parser = ConfigOptionParser(
@@ -67,7 +68,7 @@ class Command(CommandContextMixIn):
         self.tempdir_registry: TempDirRegistry | None = None
 
         # Commands should add options to this option group
-        optgroup_name = f"{self.name.capitalize()} Options"
+        optgroup_name = f"{self.name.capitalize()} 选项"
         self.cmd_opts = optparse.OptionGroup(self.parser, optgroup_name)
 
         # Add the general options
@@ -84,10 +85,7 @@ class Command(CommandContextMixIn):
 
     @contextlib.contextmanager
     def pip_version_check(self, options: Values, args: list[str]) -> Iterator[None]:
-        """
-        This is a no-op so that commands by default do not do the pip version
-        check.
-        """
+        "此处为空操作，使各命令默认不进行 pip 版本检查。"
         # Make sure we do the pip version check if the index_group options
         # are present.
         assert not hasattr(options, "no_index")
@@ -138,7 +136,7 @@ class Command(CommandContextMixIn):
             # sys.stderr.write, so a full pipe buffer returns EPIPE instead
             # of deadlocking (Windows anonymous pipes are ~4KB).
             try:
-                os.write(2, b"Error: Pipe to stdout was broken\n")
+                os.write(2, b"ERROR: Pipe to stdout was broken\n")
                 if level_number <= logging.DEBUG:
                     encoding = getattr(sys.stderr, "encoding", None) or "utf-8"
                     os.write(
@@ -157,7 +155,7 @@ class Command(CommandContextMixIn):
 
             return BROKEN_STDOUT
         except KeyboardInterrupt:
-            logger.critical("Operation cancelled by user")
+            logger.critical("操作已被用户取消")
             logger.debug("Exception information:", exc_info=True)
 
             return ERROR
@@ -208,7 +206,7 @@ class Command(CommandContextMixIn):
         )
         if always_enabled_features:
             logger.warning(
-                "The following features are always enabled: %s. ",
+                "以下特性始终启用：%s。",
                 ", ".join(sorted(always_enabled_features)),
             )
 
@@ -219,7 +217,7 @@ class Command(CommandContextMixIn):
         # variable set.
         if options.python and "_PIP_RUNNING_IN_SUBPROCESS" not in os.environ:
             logger.critical(
-                "The --python option must be placed before the pip subcommand name"
+                "--python 选项必须放在 pip 子命令名之前"
             )
             sys.exit(ERROR)
 
@@ -236,18 +234,14 @@ class Command(CommandContextMixIn):
         if options.require_venv and not self.ignore_require_venv:
             # If a venv is required check if it can really be found
             if not running_under_virtualenv():
-                logger.critical("Could not find an activated virtualenv (required).")
+                logger.critical("未找到已激活的虚拟环境（此项为必需）。")
                 sys.exit(VIRTUALENV_NOT_FOUND)
 
         if options.cache_dir:
             options.cache_dir = normalize_path(options.cache_dir)
             if not check_path_owner(options.cache_dir):
                 logger.warning(
-                    "The directory '%s' or its parent directory is not owned "
-                    "or is not writable by the current user. The cache "
-                    "has been disabled. Check the permissions and owner of "
-                    "that directory. If executing pip with sudo, you should "
-                    "use sudo's -H flag.",
+                    "目录 '%s' 或其上级目录不属于当前用户，或当前用户对其没有写权限。缓存已被禁用。请检查该目录的权限与所有者。若使用 sudo 运行 pip，应加上 sudo 的 -H 参数。",
                     options.cache_dir,
                 )
                 options.cache_dir = None
@@ -255,7 +249,5 @@ class Command(CommandContextMixIn):
         return self._run_wrapper(level_number, options, args)
 
     def handler_map(self) -> dict[str, Callable[[Values, list[str]], None]]:
-        """
-        map of names to handler actions for commands with sub-actions
-        """
+        "带有子动作的命令：名称到处理动作的映射"
         return {}
